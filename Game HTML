@@ -1,0 +1,2988 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Атмосферный Кликер 2.0 Beta 2</title>
+<style>
+  :root{
+    --c1:#2563eb; --c2:#0d9488; --c3:#7c3aed; --c4:#0891b2;
+    --btn-bg: radial-gradient(circle at 35% 30%, #7dd3fc, #3b82f6 45%, #6d28d9 100%);
+    --btn-glow: rgba(59,130,246,.75);
+    --ui-scale: 1;
+    --ui-scale-soft: 1;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; margin:0; }
+  body{ font-family:'Segoe UI', system-ui, -apple-system, sans-serif; background:#05060f; color:#e8f0ff; overflow:hidden; user-select:none; -webkit-tap-highlight-color:transparent; }
+  .scene{ position:fixed; inset:0; z-index:0; overflow:hidden; background:#05060f; }
+  .blob{ position:absolute; border-radius:50%; filter:blur(90px); opacity:.62; mix-blend-mode:screen; will-change:transform; }
+  .b1{ width:70vmax; height:70vmax; background:var(--c1); top:-25vmax; left:-20vmax; animation:drift1 26s ease-in-out infinite alternate; }
+  .b2{ width:60vmax; height:60vmax; background:var(--c2); bottom:-22vmax; right:-16vmax; animation:drift2 32s ease-in-out infinite alternate; }
+  .b3{ width:46vmax; height:46vmax; background:var(--c3); top:28%; left:42%; animation:drift3 22s ease-in-out infinite alternate; }
+  .b4{ width:52vmax; height:52vmax; background:var(--c4); bottom:-14vmax; left:2%; animation:drift4 29s ease-in-out infinite alternate; }
+  @keyframes drift1{ from{transform:translate3d(0,0,0) scale(1)} to{transform:translate3d(13vmax,9vmax,0) scale(1.18)} }
+  @keyframes drift2{ from{transform:translate3d(0,0,0) scale(1.1)} to{transform:translate3d(-11vmax,-7vmax,0) scale(.92)} }
+  @keyframes drift3{ from{transform:translate3d(0,0,0) scale(.95)} to{transform:translate3d(-9vmax,10vmax,0) scale(1.2)} }
+  @keyframes drift4{ from{transform:translate3d(0,0,0) scale(1.05)} to{transform:translate3d(10vmax,-8vmax,0) scale(.9)} }
+  body.rgb-bg .scene{ animation: rgbHueBg 8s linear infinite; }
+  @keyframes rgbHueBg{ from{ filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
+  .stars{ position:absolute; inset:0; z-index:2; }
+  .star{ position:absolute; border-radius:50%; background:#fff; animation:twinkle 4s ease-in-out infinite; }
+  @keyframes twinkle{ 0%,100%{ opacity:.12; transform:scale(.7); } 50%{ opacity:1; transform:scale(1.25); } }
+  .vignette{ position:absolute; inset:0; z-index:3; pointer-events:none; background:radial-gradient(circle at 50% 50%, transparent 30%, rgba(0,0,0,.55) 100%); }
+
+  .hud{
+    position:fixed; top:calc(22px + env(safe-area-inset-top, 0px));
+    left:50%; transform:translateX(-50%);
+    display:flex; gap:10px; z-index:10;
+    animation:fadeIn .8s ease both;
+    flex-wrap:wrap; justify-content:center;
+    width:max-content; max-width:calc(100vw - 120px);
+  }
+  .stat{ background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.11); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border-radius:16px; padding:8px 18px; text-align:center; box-shadow:0 10px 34px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.14); min-width:100px; }
+  .stat-label{ display:block; font-size:9.5px; letter-spacing:.2em; opacity:.55; font-weight:600; margin-bottom:2px; }
+  .stat-value{ display:block; font-size:23px; font-weight:800; line-height:1.05; background:linear-gradient(180deg,#ffffff,#9fd4ff); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 14px rgba(120,200,255,.55)); }
+  .stat-value.pop{ animation:pop .22s ease; }
+  @keyframes pop{ 0%{transform:scale(1)} 45%{transform:scale(1.14)} 100%{transform:scale(1)} }
+
+  .stage{ position:fixed; inset:0; z-index:5; display:grid; place-items:center; pointer-events:none; }
+  .stage-inner{ position:relative; display:grid; place-items:center; pointer-events:none; }
+  .badges-stack{ position:absolute; bottom:calc(100% + 18px); left:50%; transform:translateX(-50%); display:flex; flex-direction:column; gap:6px; align-items:center; pointer-events:none; z-index:10; }
+  .booster-badge{ display:flex; align-items:center; gap:8px; padding:8px 16px; border-radius:12px; background:linear-gradient(135deg, rgba(255,200,50,.4), rgba(255,100,50,.4)); border:1px solid rgba(255,200,100,.6); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); box-shadow:0 0 30px rgba(255,180,50,.6), inset 0 1px 0 rgba(255,255,255,.3); font-weight:800; color:#fff; font-size:13px; white-space:nowrap; animation:boosterPulse 1s ease-in-out infinite; }
+  .auto-badge{ display:flex; align-items:center; gap:8px; padding:7px 14px; border-radius:12px; background:linear-gradient(135deg, rgba(56,189,248,.4), rgba(139,92,246,.4)); border:1px solid rgba(120,220,255,.6); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); box-shadow:0 0 24px rgba(56,189,248,.55); font-weight:800; color:#fff; font-size:12px; white-space:nowrap; animation:boosterPulse 1.2s ease-in-out infinite; }
+  @keyframes boosterPulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.05); } }
+
+  .click-btn{
+    pointer-events:auto; position:relative;
+    width: calc(min(46vmin, 260px) * var(--ui-scale, 1));
+    aspect-ratio:1; border-radius:50%; border:none;
+    cursor:pointer; background:var(--btn-bg); color:#fff;
+    font-family:inherit;
+    font-size: calc(clamp(17px, 3.6vmin, 28px) * var(--ui-scale, 1));
+    font-weight:800;
+    letter-spacing:.26em; text-indent:.26em; text-shadow:0 2px 12px rgba(0,0,0,.65);
+    transition:transform .09s ease, background .5s ease;
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.5), inset 0 -20px 44px rgba(0,0,0,.5), 0 20px 44px rgba(0,0,0,.6);
+    animation:fadeIn 1s .15s ease both;
+  }
+  .click-btn::after{ content:''; position:absolute; top:7%; left:17%; width:66%; height:36%; border-radius:50%; background:linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0)); filter:blur(7px); pointer-events:none; }
+  .click-btn:active{ transform:scale(.94) translateY(3px); }
+  .click-btn .label{ position:relative; z-index:3; }
+  .halo{ position:absolute; inset:-22px; border-radius:50%; box-shadow:0 0 70px 8px var(--btn-glow); animation:haloPulse 3.2s ease-in-out infinite; pointer-events:none; transition:box-shadow .5s ease; }
+  @keyframes haloPulse{ 0%,100%{ opacity:.5; transform:scale(.97); } 50%{ opacity:1; transform:scale(1.07); } }
+  .click-btn.rgb .halo{ animation: haloPulse 3.2s ease-in-out infinite, rgbHue 4s linear infinite; }
+  @keyframes rgbHue{ from{ filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
+  body.quality-low .click-btn.rgb .halo{ animation: rgbHue 4s linear infinite; opacity:.7; }
+  .click-btn.auto-active .halo{ box-shadow: 0 0 90px 14px rgba(56,189,248,.85); }
+
+  .floater{ position:fixed; z-index:40; pointer-events:none; font-size:23px; font-weight:800; color:#c9f2ff; text-shadow:0 0 10px #38bdf8, 0 0 34px #38bdf8; transform:translate(-50%,-50%); animation:floatUp .95s cubic-bezier(.2,.7,.4,1) forwards; }
+  @keyframes floatUp{ 0%{ opacity:0; transform:translate(-50%,-50%) scale(.5); } 22%{ opacity:1; transform:translate(calc(-50% + var(--dx) * .35),-95%) scale(1.18); } 100%{ opacity:0; transform:translate(calc(-50% + var(--dx)),-280%) scale(.85); } }
+  .particle{ position:fixed; width:7px; height:7px; border-radius:50%; background:radial-gradient(circle, #fff, var(--btn-glow)); box-shadow:0 0 14px var(--btn-glow); pointer-events:none; z-index:40; transform:translate(-50%,-50%); animation:particleBurst .75s ease-out forwards; }
+  @keyframes particleBurst{ 0%{ opacity:1; transform:translate(-50%,-50%) scale(1); } 100%{ opacity:0; transform:translate(calc(-50% + var(--px)), calc(-50% + var(--py))) scale(0); } }
+
+  .bottom-buttons{ position:fixed; left:calc(20px + env(safe-area-inset-left, 0px)); bottom:calc(20px + env(safe-area-inset-bottom, 0px)); z-index:35; display:flex; gap:8px; flex-wrap:wrap; max-width:calc(100vw - 40px); }
+  .bottom-buttons button{
+    display:flex; align-items:center; gap:7px;
+    padding: calc(12px * var(--ui-scale-soft, 1)) calc(18px * var(--ui-scale-soft, 1));
+    border-radius:14px; border:1px solid rgba(255,255,255,.16);
+    background:rgba(255,255,255,.07);
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    color:#e8f0ff; font-family:inherit;
+    font-size: calc(13px * var(--ui-scale-soft, 1));
+    font-weight:700; letter-spacing:.05em;
+    cursor:pointer;
+    box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.16);
+    transition:transform .15s ease, background .2s ease;
+  }
+  .bottom-buttons button:hover{ background:rgba(255,255,255,.14); transform:translateY(-2px); }
+  .bottom-buttons button:active{ transform:translateY(0) scale(.97); }
+  .bottom-buttons button.energy-btn{ border-color:rgba(253,224,71,.35); background:rgba(253,224,71,.1); }
+  .bottom-buttons button.pass-btn{ border-color:rgba(255,100,200,.35); background:rgba(255,100,200,.1); }
+
+  .settings-toggle{
+    position:fixed;
+    top:calc(22px + env(safe-area-inset-top, 0px));
+    left:calc(22px + env(safe-area-inset-left, 0px));
+    z-index:35;
+    width:48px; height:48px; border-radius:14px;
+    border:1px solid rgba(255,255,255,.16);
+    background:rgba(255,255,255,.07);
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    color:#e8f0ff; font-size:21px; display:grid; place-items:center;
+    cursor:pointer;
+    box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.16);
+    transition:transform .2s ease, background .2s ease;
+  }
+  .settings-toggle:hover{ background:rgba(255,255,255,.14); transform:rotate(45deg); }
+
+  .worlds-toggle{
+    position:fixed;
+    top:calc(22px + env(safe-area-inset-top, 0px));
+    right:calc(22px + env(safe-area-inset-right, 0px));
+    z-index:35;
+    padding:0 16px; height:48px; border-radius:14px;
+    border:1px solid rgba(120,220,255,.4);
+    background:rgba(56,189,248,.15);
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    color:#e8f0ff; font-family:inherit; font-size:14px; font-weight:800; letter-spacing:.05em;
+    display:flex; align-items:center; gap:6px;
+    cursor:pointer;
+    box-shadow:0 10px 30px rgba(56,189,248,.2), inset 0 1px 0 rgba(255,255,255,.16);
+    transition:transform .2s ease, background .2s ease;
+  }
+  .worlds-toggle:hover{ background:rgba(56,189,248,.25); transform:translateY(-2px); }
+
+  .dev-toggle{
+    position:fixed;
+    right:calc(20px + env(safe-area-inset-right, 0px));
+    bottom:calc(20px + env(safe-area-inset-bottom, 0px));
+    z-index:35;
+    padding:11px 18px; border-radius:14px;
+    border:1px solid rgba(255,80,200,.4);
+    background:rgba(255,80,200,.12);
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    color:#ffd6f5; font-family:inherit; font-size:13px; font-weight:800; letter-spacing:.08em;
+    cursor:pointer; display:none;
+    box-shadow:0 10px 30px rgba(255,80,200,.35);
+    transition:transform .15s ease, background .2s ease;
+  }
+  .dev-toggle.visible{ display:flex; align-items:center; gap:6px; }
+  .dev-toggle:hover{ background:rgba(255,80,200,.22); transform:translateY(-2px); }
+
+  .shop{ position:fixed; top:0; right:0; height:100%; width:min(380px,92vw); z-index:34; display:flex; flex-direction:column; background:rgba(9,13,28,.78); backdrop-filter:blur(26px); -webkit-backdrop-filter:blur(26px); border-left:1px solid rgba(255,255,255,.11); box-shadow:-24px 0 70px rgba(0,0,0,.6); transform:translateX(105%); transition:transform .45s cubic-bezier(.2,.9,.25,1); }
+  .shop.open{ transform:translateX(0); }
+  .shop-head{ display:flex; align-items:center; justify-content:space-between; padding:22px 22px 14px; border-bottom:1px solid rgba(255,255,255,.08); }
+  .shop-head h2{ margin:0; font-size:19px; letter-spacing:.1em; font-weight:800; background:linear-gradient(90deg,#8ddcff,#c3a4ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .shop-head .close{ width:34px; height:34px; border-radius:10px; border:1px solid rgba(255,255,255,.13); background:rgba(255,255,255,.06); color:#cfe2ff; font-size:15px; cursor:pointer; transition:background .2s; }
+  .shop-head .close:hover{ background:rgba(255,255,255,.15); }
+  .shop-body{ flex:1; overflow-y:auto; padding:16px 16px 26px; }
+  .shop-body::-webkit-scrollbar{ width:6px; }
+  .shop-body::-webkit-scrollbar-thumb{ background:rgba(255,255,255,.18); border-radius:3px; }
+
+  .section{ font-size:10.5px; letter-spacing:.24em; font-weight:700; color:rgba(190,215,255,.5); margin:16px 6px 9px; }
+  .section:first-child{ margin-top:0; }
+
+  .card{ display:flex; align-items:center; gap:12px; padding:12px 13px; margin-bottom:9px; border-radius:15px; background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.08); transition:background .2s, border-color .2s, transform .15s; }
+  .card:hover{ background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.16); }
+  .card.special-card{ background:linear-gradient(135deg, rgba(255,180,50,.14), rgba(255,80,200,.14)); border-color:rgba(255,180,50,.35); box-shadow:0 0 22px rgba(255,180,50,.15); }
+  .card.special-card:hover{ background:linear-gradient(135deg, rgba(255,180,50,.24), rgba(255,80,200,.24)); border-color:rgba(255,180,50,.55); }
+  .card.rebirth-card{ background:linear-gradient(135deg, rgba(255,215,0,.18), rgba(255,140,0,.18)); border-color:rgba(255,215,0,.45); }
+  .card.rebirth-card:hover{ background:linear-gradient(135deg, rgba(255,215,0,.28), rgba(255,140,0,.28)); border-color:rgba(255,215,0,.7); }
+  .card .icon{ width:42px; height:42px; flex:0 0 42px; display:grid; place-items:center; border-radius:12px; font-size:19px; background:linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.03)); box-shadow:inset 0 1px 0 rgba(255,255,255,.22); }
+  .card .info{ flex:1; min-width:0; }
+  .card .name{ font-size:13.5px; font-weight:700; margin-bottom:2px; }
+  .card .desc{ font-size:11px; color:rgba(180,205,240,.6); line-height:1.3; }
+
+  .buy{ flex:0 0 auto; min-width:66px; padding:9px 13px; border-radius:11px; border:1px solid rgba(120,220,255,.35); background:linear-gradient(145deg, rgba(56,189,248,.28), rgba(99,102,241,.28)); color:#e9f7ff; font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; transition:transform .13s, box-shadow .2s, opacity .2s, background .2s; box-shadow:0 4px 16px rgba(56,189,248,.22); }
+  .buy:hover:not(:disabled){ transform:translateY(-2px); box-shadow:0 8px 22px rgba(56,189,248,.4); }
+  .buy:active:not(:disabled){ transform:translateY(0) scale(.96); }
+  .buy:disabled{ cursor:not-allowed; opacity:.38; background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.1); box-shadow:none; }
+  .buy.owned{ background:rgba(52,211,153,.18); border-color:rgba(52,211,153,.4); color:#a7f3d0; opacity:1; }
+  .buy.select{ background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.2); }
+  .buy.free{ background:linear-gradient(145deg, rgba(255,80,200,.3), rgba(255,180,80,.3)); border-color:rgba(255,150,220,.55); color:#fff; }
+  .buy.special{ border-color:rgba(255,200,50,.6); background:linear-gradient(145deg, rgba(255,180,50,.35), rgba(255,80,200,.35)); color:#fff; box-shadow:0 4px 18px rgba(255,180,50,.4); }
+  .buy.special:hover:not(:disabled){ box-shadow:0 8px 26px rgba(255,180,50,.6); }
+  .buy.gold{ border-color:rgba(255,215,0,.7); background:linear-gradient(145deg, rgba(255,215,0,.5), rgba(255,140,0,.4)); color:#1a1207; box-shadow:0 4px 18px rgba(255,215,0,.5); }
+  .buy.gold:hover:not(:disabled){ box-shadow:0 8px 26px rgba(255,215,0,.7); }
+
+  .modal-backdrop{ position:fixed; inset:0; z-index:60; background:rgba(0,0,0,.65); backdrop-filter:blur(7px); -webkit-backdrop-filter:blur(7px); display:none; align-items:center; justify-content:center; padding:20px; }
+  .modal-backdrop.open{ display:flex; animation:fadeIn .25s ease; }
+  .modal{ width:min(440px, 100%); max-height:88vh; overflow:hidden; display:flex; flex-direction:column; background:rgba(13,18,38,.96); border:1px solid rgba(255,255,255,.13); border-radius:20px; box-shadow:0 30px 90px rgba(0,0,0,.75); animation:modalIn .3s cubic-bezier(.2,.9,.3,1); transform-origin:center; }
+  @keyframes modalIn{ from{ opacity:0; transform:translateY(20px) scale(.95); } to { opacity:1; transform:translateY(0) scale(1); } }
+  .modal-head{ display:flex; align-items:center; justify-content:space-between; padding:20px 22px 14px; border-bottom:1px solid rgba(255,255,255,.09); flex-shrink:0; }
+  .modal-head h2{ margin:0; font-size:16px; letter-spacing:.12em; font-weight:800; background:linear-gradient(90deg,#8ddcff,#c3a4ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .modal-head .close{ width:32px; height:32px; border-radius:9px; border:1px solid rgba(255,255,255,.13); background:rgba(255,255,255,.06); color:#cfe2ff; font-size:14px; cursor:pointer; transition:background .2s; }
+  .modal-head .close:hover{ background:rgba(255,255,255,.16); }
+  .modal-body{ padding:18px 22px 24px; overflow-y:auto; flex:1; min-height:0; }
+  .modal-body::-webkit-scrollbar{ width:6px; }
+  .modal-body::-webkit-scrollbar-thumb{ background:rgba(255,255,255,.18); border-radius:3px; }
+
+  .seg-row{ display:grid; grid-template-columns:repeat(auto-fit,minmax(80px,1fr)); gap:8px; }
+  .seg-btn{ padding:12px 8px; border-radius:12px; border:1px solid rgba(255,255,255,.13); background:rgba(255,255,255,.05); color:#dbe6ff; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; transition:all .18s ease; }
+  .seg-btn:hover{ background:rgba(255,255,255,.1); }
+  .seg-btn.active{ background:linear-gradient(145deg, rgba(56,189,248,.35), rgba(99,102,241,.35)); border-color:rgba(120,220,255,.6); color:#fff; box-shadow:0 4px 18px rgba(56,189,248,.35); }
+
+  .promo-row{ display:flex; gap:8px; }
+  .promo-row input{ flex:1; padding:12px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.13); background:rgba(255,255,255,.05); color:#fff; font-family:inherit; font-size:14px; outline:none; transition:border-color .2s; min-width:0; }
+  .promo-row input:focus{ border-color:rgba(120,220,255,.6); }
+  .promo-row input::placeholder{ color:rgba(200,220,255,.35); }
+
+  .btn-primary{ padding:12px 18px; border-radius:12px; border:1px solid rgba(120,220,255,.35); background:linear-gradient(145deg, rgba(56,189,248,.32), rgba(99,102,241,.32)); color:#eaf7ff; font-family:inherit; font-size:13px; font-weight:800; cursor:pointer; transition:transform .13s, box-shadow .2s; box-shadow:0 4px 16px rgba(56,189,248,.25); flex-shrink:0; }
+  .btn-primary:hover{ transform:translateY(-1px); box-shadow:0 8px 22px rgba(56,189,248,.42); }
+  .btn-primary:active{ transform:translateY(0) scale(.97); }
+
+  .msg{ margin-top:10px; min-height:18px; font-size:12.5px; font-weight:600; text-align:center; }
+  .msg.ok{ color:#6ee7b7; }
+  .msg.err{ color:#fca5a5; }
+
+  input[type="range"]{ -webkit-appearance:none; appearance:none; height:6px; background:rgba(255,255,255,.1); border-radius:3px; outline:none; cursor:pointer; }
+  input[type="range"]::-webkit-slider-thumb{ -webkit-appearance:none; width:18px; height:18px; background:linear-gradient(145deg, #38bdf8, #6366f1); border-radius:50%; cursor:pointer; box-shadow:0 0 10px rgba(56,189,248,.55); }
+  input[type="range"]::-moz-range-thumb{ width:18px; height:18px; background:linear-gradient(145deg, #38bdf8, #6366f1); border:none; border-radius:50%; cursor:pointer; box-shadow:0 0 10px rgba(56,189,248,.55); }
+
+  .dev-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px; }
+  .dev-grid button, .dev-btn{ padding:11px 6px; border-radius:11px; border:1px solid rgba(255,150,220,.35); background:rgba(255,80,200,.12); color:#ffd6f5; font-family:inherit; font-size:12.5px; font-weight:800; cursor:pointer; transition:transform .13s, background .2s, box-shadow .2s, border-color .2s; }
+  .dev-grid button:hover, .dev-btn:hover{ background:rgba(255,80,200,.24); transform:translateY(-1px); }
+  .dev-grid button:active, .dev-btn:active{ transform:translateY(0) scale(.97); }
+  .dev-btn.active{ background:linear-gradient(145deg, rgba(56,189,248,.32), rgba(99,102,241,.32)); border-color:rgba(120,220,255,.65); color:#fff; box-shadow:0 0 16px rgba(56,189,248,.4); }
+  .dev-custom{ display:flex; gap:8px; margin-bottom:8px; }
+  .dev-custom input{ flex:1; padding:11px 13px; border-radius:11px; border:1px solid rgba(255,255,255,.13); background:rgba(255,255,255,.05); color:#fff; font-family:inherit; font-size:14px; outline:none; min-width:0; }
+  .dev-custom input:focus{ border-color:rgba(120,220,255,.5); }
+  .dev-btn{ width:100%; padding:13px; margin-bottom:8px; }
+  .dev-btn.danger{ border-color:rgba(255,120,120,.4); background:rgba(255,60,60,.12); color:#ffd6d6; }
+  .dev-btn.danger:hover{ background:rgba(255,60,60,.24); }
+
+  .promos-list{ display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+  .promo-item{ background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); border-radius:11px; padding:10px 12px; }
+  .promo-item .code{ font-family:ui-monospace, monospace; font-weight:800; color:#8ddcff; font-size:12.5px; margin-bottom:3px; display:flex; align-items:center; justify-content:space-between; }
+  .promo-item .code .used-badge{ color:#6ee7b7; font-size:10.5px; font-family:inherit; font-weight:700; letter-spacing:.05em; background:rgba(52,211,153,.15); padding:2px 8px; border-radius:6px; border:1px solid rgba(52,211,153,.3); }
+  .promo-item .desc{ font-size:11.5px; color:rgba(180,205,240,.65); }
+
+  .dev-size-row{ display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+  .dev-size-row input[type="range"]{ flex:1; }
+  .dev-size-label{ min-width:64px; text-align:center; font-weight:800; font-size:13px; color:#c9f2ff; }
+
+  .auto-warning{ background:rgba(255,150,50,.15); border:1px solid rgba(255,180,80,.45); color:#ffd6a5; padding:9px 12px; border-radius:10px; font-size:12px; font-weight:700; margin-bottom:9px; text-align:center; animation: warnPulse 1.4s ease-in-out infinite; }
+  @keyframes warnPulse{ 0%,100%{ opacity:1; } 50%{ opacity:.65; } }
+  .auto-quick{ display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:10px; }
+  .auto-quick button{ padding:8px 4px; border-radius:9px; border:1px solid rgba(255,255,255,.13); background:rgba(255,255,255,.05); color:#dbe6ff; font-family:inherit; font-size:11.5px; font-weight:700; cursor:pointer; transition:all .15s; }
+  .auto-quick button:hover{ background:rgba(255,255,255,.12); }
+  .auto-quick button.active{ background:linear-gradient(145deg, rgba(56,189,248,.35), rgba(99,102,241,.35)); border-color:rgba(120,220,255,.6); color:#fff; }
+  .auto-buttons{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+  .auto-status{ text-align:center; font-size:12px; font-weight:700; min-height:16px; }
+
+  .account-box{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; border-radius:12px; background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.1); margin-bottom:9px; }
+  .account-box .name{ font-weight:800; font-size:13px; color:#c9f2ff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .account-box .btn-primary{ padding:9px 14px; font-size:12px; }
+
+  .version-badge{ text-align:center; font-size:13px; font-weight:800; color:#8ddcff; padding:10px; background:rgba(120,220,255,.08); border:1px solid rgba(120,220,255,.22); border-radius:10px; margin-top:6px; }
+  .version-badge a { color: #8ddcff; text-decoration: underline; }
+
+  .update-body{ text-align:center; }
+  .update-icon{ font-size:52px; margin-bottom:8px; animation: bounceU 2s ease-in-out infinite; }
+  @keyframes bounceU{ 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(-8px); } }
+  .update-version{ font-size:24px; font-weight:800; background: linear-gradient(90deg, #8ddcff, #c3a4ff); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 12px; }
+  .update-desc{ font-size:13px; color:rgba(200,215,240,.7); line-height:1.5; margin-bottom:20px; }
+  .update-tg-btn{ display:flex; align-items:center; justify-content:center; gap:8px; padding:14px 20px; border-radius:13px; background:linear-gradient(145deg, #2aabee, #229ed9); color:#fff; font-family:inherit; font-size:14px; font-weight:800; text-decoration:none; margin-bottom:10px; box-shadow:0 6px 20px rgba(42,171,238,.45); transition:transform .13s, box-shadow .2s; }
+  .update-tg-btn:hover{ transform:translateY(-2px); box-shadow:0 10px 28px rgba(42,171,238,.6); }
+  .update-tg-btn:active{ transform:translateY(0) scale(.97); }
+  .update-later-btn{ padding:11px 20px; border-radius:11px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.13); color:rgba(200,215,240,.7); font-family:inherit; font-size:13px; font-weight:700; cursor:pointer; width:100%; transition:background .2s; }
+  .update-later-btn:hover{ background:rgba(255,255,255,.1); }
+
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(-10px)} to{opacity:1; transform:translateY(0)} }
+
+  body.no-depth .stat, body.no-depth .card, body.no-depth .click-btn, body.no-depth .halo, body.no-depth .modal, body.no-depth .shop { box-shadow: none !important; border-color: rgba(255,255,255,.06) !important; }
+  body.no-depth .stat-value { filter: none !important; text-shadow: none !important; }
+  body.no-depth .click-btn::after { display: none !important; }
+  body.no-depth .blob { filter: blur(30px) !important; opacity: .4 !important; }
+  
+  body.no-anim * { transition: none !important; animation: none !important; }
+  body.no-anim .blob { display: none !important; }
+  
+  body.no-click-fx .floater, body.no-click-fx .particle { display: none !important; }
+
+  body.quality-ultraLow * {
+    animation: none !important;
+    transition: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    filter: none !important;
+    mix-blend-mode: normal !important;
+    will-change: auto !important;
+  }
+  body.quality-ultraLow .blob, body.quality-ultraLow .vignette, body.quality-ultraLow .stars, body.quality-ultraLow .halo, body.quality-ultraLow .floater, body.quality-ultraLow .particle { display: none !important; }
+  body.quality-ultraLow .scene { background: #000 !important; }
+  body.quality-ultraLow .click-btn { background: #3b82f6 !important; border: 2px solid #1e40af !important; }
+  body.quality-ultraLow .stat { background: #111 !important; border: 1px solid #333 !important; }
+  body.quality-ultraLow .shop, body.quality-ultraLow .modal { background: #111 !important; border: 1px solid #333 !important; }
+  body.quality-ultraLow .card { background: #1a1a1a !important; border: 1px solid #333 !important; }
+  body.quality-ultraLow .buy { background: #2563eb !important; color: #fff !important; border: none !important; }
+  body.quality-ultraLow .bottom-buttons button, body.quality-ultraLow .settings-toggle, body.quality-ultraLow .worlds-toggle, body.quality-ultraLow .dev-toggle { background: #222 !important; border: 1px solid #444 !important; }
+  
+  body.dev-multi .hud { gap: 5px; top: 10px; max-width: calc(100vw - 150px); }
+  body.dev-multi .stat { padding: 5px 10px; min-width: 70px; }
+  body.dev-multi .stat-value { font-size: 16px; }
+  body.dev-multi .stat-label { font-size: 8px; }
+  body.dev-multi .settings-toggle { width: 34px; height: 34px; font-size: 14px; top: 10px; left: 10px; }
+  body.dev-multi .worlds-toggle { height: 34px; font-size: 12px; top: 10px; right: 10px; }
+  body.dev-multi .bottom-buttons { bottom: 10px; left: 10px; gap: 4px; }
+  body.dev-multi .bottom-buttons button { padding: 6px 10px; font-size: 11px; }
+  body.dev-multi .dev-toggle { right: 10px; bottom: 10px; padding: 6px 10px; font-size: 11px; }
+  body.dev-multi .modal { width: min(360px, 85vw); max-height: 75vh; }
+  body.dev-multi .modal-body { padding: 12px 15px; }
+  body.dev-multi .click-btn { width: calc(min(30vmin, 180px) * var(--ui-scale, 1)); font-size: 16px; }
+  body.dev-multi .shop { width: 300px; }
+  
+  body.dev-phone .hud { top: 10px; gap: 5px; max-width: calc(100vw - 140px); padding-right: 40px; }
+  body.dev-phone .stat { padding: 5px 10px; min-width: 70px; border-radius: 12px; }
+  body.dev-phone .stat-value { font-size: 18px; }
+  body.dev-phone .stat-label { font-size: 8px; }
+  body.dev-phone .settings-toggle { width: 36px; height: 36px; font-size: 16px; top: 10px; left: 10px; }
+  body.dev-phone .worlds-toggle { height: 36px; font-size: 12px; top: 10px; right: 10px; padding: 0 12px; }
+  body.dev-phone .bottom-buttons { left: 10px; bottom: 10px; gap: 5px; }
+  body.dev-phone .bottom-buttons button { padding: 8px 12px; font-size: 11px; }
+  body.dev-phone .modal { max-height: 92vh; }
+
+  body.dev-tablet .hud { gap: 8px; max-width: calc(100vw - 160px); }
+  body.dev-tablet .stat { padding: 7px 15px; min-width: 90px; }
+  body.dev-tablet .stat-value { font-size: 21px; }
+  body.dev-tablet .settings-toggle { width: 42px; height: 42px; font-size: 18px; }
+  body.dev-tablet .worlds-toggle { height: 42px; font-size: 13px; }
+
+  body.dev-pc169 .hud { gap: 12px; max-width: calc(100vw - 200px); }
+  body.dev-pc169 .stat { padding: 9px 24px; }
+  body.dev-pc169 .stat-value { font-size: 28px; }
+  body.dev-pc169 .click-btn { width: calc(min(50vmin, 300px) * var(--ui-scale, 1)); }
+
+  body.dev-pc43 .hud { gap: 10px; max-width: calc(100vw - 180px); }
+  body.dev-pc43 .stat { padding: 8px 20px; }
+  body.dev-pc43 .stat-value { font-size: 24px; }
+
+  .auth-screen{ position:fixed; inset:0; z-index:200; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(5,6,15,.85); backdrop-filter:blur(22px); -webkit-backdrop-filter:blur(22px); overflow-y:auto; }
+  .auth-screen.open{ display:flex; animation:fadeIn .35s ease; }
+  .auth-card{ width:min(420px, 100%); background:rgba(13,18,38,.96); border:1px solid rgba(255,255,255,.13); border-radius:22px; padding:30px 26px; box-shadow:0 30px 90px rgba(0,0,0,.8); animation:modalIn .4s cubic-bezier(.2,.9,.3,1); }
+  .auth-step{ display:none; flex-direction:column; gap:10px; }
+  .auth-step.active{ display:flex; }
+  .auth-step h1{ margin:0 0 8px; font-size:19px; letter-spacing:.08em; font-weight:800; text-align:center; background:linear-gradient(90deg, #8ddcff, #c3a4ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .auth-step .auth-sub{ text-align:center; font-size:12px; color:rgba(180,205,240,.55); margin-bottom:8px; line-height:1.4; }
+  .auth-btn{ padding:14px 18px; border-radius:13px; border:1px solid rgba(120,220,255,.35); background:linear-gradient(145deg, rgba(56,189,248,.28), rgba(99,102,241,.28)); color:#eaf7ff; font-family:inherit; font-size:14px; font-weight:800; cursor:pointer; transition:transform .13s, box-shadow .2s; box-shadow:0 4px 16px rgba(56,189,248,.22); text-align:center; }
+  .auth-btn:hover{ transform:translateY(-1px); box-shadow:0 8px 22px rgba(56,189,248,.4); }
+  .auth-btn:active{ transform:translateY(0) scale(.97); }
+  .auth-btn.secondary{ background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.13); color:#dbe6ff; box-shadow:none; }
+  .auth-btn.secondary:hover{ background:rgba(255,255,255,.1); }
+  .auth-btn.link{ background:transparent; border:none; color:rgba(190,215,255,.6); font-size:13px; padding:8px; box-shadow:none; font-weight:700; }
+  .auth-btn.link:hover{ color:#fff; transform:none; }
+  .auth-lang-btns{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .auth-lang-btns .auth-btn{ padding:22px 10px; font-size:15px; }
+  .auth-input{ padding:13px 15px; border-radius:12px; border:1px solid rgba(255,255,255,.13); background:rgba(255,255,255,.05); color:#fff; font-family:inherit; font-size:14px; outline:none; transition:border-color .2s; width:100%; }
+  .auth-input:focus{ border-color:rgba(120,220,255,.6); }
+  .auth-input::placeholder{ color:rgba(200,220,255,.35); }
+  .auth-msg{ min-height:18px; font-size:12.5px; font-weight:600; text-align:center; margin-top:4px; }
+  .auth-msg.err{ color:#fca5a5; }
+  .auth-msg.ok{ color:#6ee7b7; }
+
+  .energy-balance{ text-align:center; padding:16px; background:linear-gradient(135deg, rgba(253,224,71,.15), rgba(245,158,11,.15)); border:1px solid rgba(253,224,71,.4); border-radius:14px; margin-bottom:12px; }
+  .energy-balance .eb-label{ font-size:11px; letter-spacing:.2em; opacity:.6; margin-bottom:4px; font-weight:600; }
+  .energy-balance .eb-value{ font-size:32px; font-weight:900; background:linear-gradient(180deg, #fff, #fde68a); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 0 12px rgba(253,224,71,.6)); }
+  .session-info{ text-align:center; padding:10px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); border-radius:10px; margin-bottom:12px; font-size:12.5px; font-weight:700; color:#c9f2ff; }
+  .session-info span{ color:#8ddcff; }
+
+  .milestone-row{ display:flex; align-items:center; gap:10px; padding:10px 12px; margin-bottom:7px; border-radius:11px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); }
+  .milestone-row.locked{ opacity:.45; }
+  .milestone-row.claimed{ background:rgba(52,211,153,.08); border-color:rgba(52,211,153,.3); }
+  .milestone-row .m-icon{ font-size:18px; }
+  .milestone-row .m-info{ flex:1; font-size:12px; }
+  .milestone-row .m-info .m-name{ font-weight:800; color:#e8f0ff; }
+  .milestone-row .m-info .m-time{ font-size:10.5px; color:rgba(180,205,240,.55); }
+  .milestone-row .m-action{ padding:7px 12px; border-radius:8px; border:1px solid rgba(253,224,71,.4); background:rgba(253,224,71,.15); color:#fde68a; font-family:inherit; font-size:11.5px; font-weight:800; cursor:pointer; transition:all .15s; }
+  .milestone-row .m-action:hover:not(:disabled){ background:rgba(253,224,71,.3); }
+  .milestone-row .m-action:disabled{ opacity:.5; cursor:not-allowed; }
+
+  .autoclicker-offer{ display:flex; align-items:center; gap:10px; padding:12px; margin-bottom:8px; border-radius:12px; background:linear-gradient(135deg, rgba(56,189,248,.1), rgba(139,92,246,.1)); border:1px solid rgba(120,220,255,.3); }
+  .autoclicker-offer .ac-icon{ font-size:22px; }
+  .autoclicker-offer .ac-info{ flex:1; }
+  .autoclicker-offer .ac-info .ac-name{ font-size:13px; font-weight:800; color:#e8f0ff; margin-bottom:2px; }
+  .autoclicker-offer .ac-info .ac-desc{ font-size:11px; color:rgba(180,205,240,.6); }
+  .autoclicker-offer .ac-buy{ padding:9px 13px; border-radius:10px; border:1px solid rgba(56,189,248,.5); background:rgba(56,189,248,.2); color:#e0f2fe; font-family:inherit; font-size:12px; font-weight:800; cursor:pointer; transition:all .15s; }
+  .autoclicker-offer .ac-buy:hover:not(:disabled){ background:rgba(56,189,248,.35); transform:translateY(-1px); }
+  .autoclicker-offer .ac-buy:disabled{ opacity:.4; cursor:not-allowed; }
+
+  .pass-header{ display:flex; gap:10px; align-items:stretch; margin-bottom:14px; }
+  .pass-points-box{ flex:1; padding:14px; border-radius:14px; background:linear-gradient(135deg, rgba(120,220,255,.12), rgba(99,102,241,.12)); border:1px solid rgba(120,220,255,.3); text-align:center; }
+  .pass-points-box .pp-label{ font-size:10px; letter-spacing:.2em; opacity:.6; font-weight:600; margin-bottom:2px; }
+  .pass-points-box .pp-value{ font-size:26px; font-weight:900; color:#8ddcff; }
+  .vip-badge{ display:flex; align-items:center; justify-content:center; gap:6px; padding:14px; border-radius:14px; background:linear-gradient(135deg, rgba(255,215,0,.2), rgba(255,140,0,.2)); border:1px solid rgba(255,215,0,.5); color:#ffd700; font-weight:900; font-size:12px; letter-spacing:.08em; text-align:center; flex:0 0 auto; }
+  .vip-badge.active{ animation: vipGlow 2s ease-in-out infinite; }
+  @keyframes vipGlow{ 0%,100%{ box-shadow:0 0 12px rgba(255,215,0,.4); } 50%{ box-shadow:0 0 24px rgba(255,215,0,.8); } }
+
+  .task-row{ display:flex; align-items:center; gap:10px; padding:11px 12px; margin-bottom:7px; border-radius:11px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); }
+  .task-row.done{ background:rgba(52,211,153,.08); border-color:rgba(52,211,153,.3); }
+  .task-row.claimed{ background:rgba(99,102,241,.08); border-color:rgba(120,220,255,.3); opacity:.7; }
+  .task-row .t-icon{ font-size:18px; }
+  .task-row .t-info{ flex:1; font-size:12px; }
+  .task-row .t-info .t-name{ font-weight:800; color:#e8f0ff; margin-bottom:2px; }
+  .task-row .t-info .t-progress{ font-size:10.5px; color:rgba(180,205,240,.55); }
+  .task-row .t-points{ font-size:11px; font-weight:800; color:#fde68a; padding:2px 8px; border-radius:6px; background:rgba(253,224,71,.15); }
+  .task-row .t-action{ padding:6px 11px; border-radius:8px; border:1px solid rgba(120,220,255,.4); background:rgba(56,189,248,.2); color:#e0f2fe; font-family:inherit; font-size:11px; font-weight:800; cursor:pointer; transition:all .15s; }
+  .task-row .t-action:disabled{ opacity:.4; cursor:not-allowed; }
+  .task-row .t-action:hover:not(:disabled){ background:rgba(56,189,248,.35); }
+
+  .tier-row{ display:flex; align-items:center; gap:10px; padding:11px 12px; margin-bottom:7px; border-radius:11px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); }
+  .tier-row.claimed{ opacity:.55; }
+  .tier-row.locked{ opacity:.45; }
+  .tier-row .tier-icon{ width:32px; height:32px; display:grid; place-items:center; border-radius:9px; background:linear-gradient(145deg, rgba(255,255,255,.15), rgba(255,255,255,.03)); font-size:15px; flex:0 0 32px; }
+  .tier-row .tier-info{ flex:1; }
+  .tier-row .tier-info .tier-name{ font-size:12px; font-weight:800; color:#e8f0ff; }
+  .tier-row .tier-info .tier-req{ font-size:10.5px; color:rgba(180,205,240,.55); }
+  .tier-row .tier-action{ padding:6px 11px; border-radius:8px; border:1px solid rgba(255,215,0,.5); background:rgba(255,215,0,.2); color:#fef3c7; font-family:inherit; font-size:11px; font-weight:800; cursor:pointer; transition:all .15s; }
+  .tier-row .tier-action:disabled{ opacity:.5; cursor:not-allowed; }
+  .tier-row .tier-action:hover:not(:disabled){ background:rgba(255,215,0,.4); }
+
+  .vip-buy-card{ display:flex; align-items:center; gap:12px; padding:14px; margin-bottom:10px; border-radius:14px; background:linear-gradient(135deg, rgba(255,215,0,.15), rgba(255,140,0,.15)); border:1px solid rgba(255,215,0,.5); box-shadow:0 0 20px rgba(255,215,0,.2); }
+  .vip-buy-card .vb-icon{ font-size:26px; }
+  .vip-buy-card .vb-info{ flex:1; }
+  .vip-buy-card .vb-info .vb-title{ font-weight:900; font-size:13px; color:#ffd700; margin-bottom:2px; }
+  .vip-buy-card .vb-info .vb-desc{ font-size:11px; color:rgba(255,220,150,.7); }
+  .vip-buy-card .vb-buy{ padding:10px 16px; border-radius:10px; border:1px solid rgba(255,215,0,.7); background:linear-gradient(145deg, rgba(255,215,0,.5), rgba(255,140,0,.4)); color:#1a1207; font-family:inherit; font-size:12px; font-weight:900; cursor:pointer; box-shadow:0 4px 14px rgba(255,215,0,.4); }
+  .vip-buy-card .vb-buy:hover{ transform:translateY(-1px); box-shadow:0 6px 20px rgba(255,215,0,.6); }
+
+  .world-card {
+    display: flex; align-items: center; gap: 16px;
+    padding: 16px; border-radius: 16px; margin-bottom: 12px;
+    background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+    cursor: pointer; transition: all .2s;
+  }
+  .world-card:hover { background: rgba(255,255,255,.08); }
+  .world-card.active { border-color: rgba(56,189,248,.6); background: linear-gradient(135deg, rgba(56,189,248,.15), rgba(99,102,241,.15)); }
+  .world-card.locked { opacity: 0.6; }
+  .world-card .w-icon { font-size: 36px; }
+  .world-card .w-info { flex: 1; }
+  .world-card .w-title { font-size: 16px; font-weight: 800; color: #fff; margin-bottom: 4px; }
+  .world-card .w-desc { font-size: 12px; color: rgba(180,205,240,.6); }
+  .world-card .w-status { font-size: 12px; font-weight: 800; color: #6ee7b7; }
+</style>
+</head>
+<body class="quality-medium">
+
+<div class="scene">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div class="blob b4"></div>
+  <div class="stars" id="stars"></div>
+  <div class="vignette"></div>
+</div>
+
+<div class="hud">
+  <div class="stat">
+    <span class="stat-label" id="hudCurrencyLabel">КЛИКИ</span>
+    <span class="stat-value" id="score">0</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label" data-i18n="mult">МНОЖИТЕЛЬ</span>
+    <span class="stat-value" id="mult">×1</span>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="stage-inner">
+    <div class="badges-stack">
+      <div class="booster-badge" id="boosterBadge" style="display:none">
+        <span id="boosterBadgeIcon">⚡</span>
+        <span id="boosterBadgeMult">×10</span>
+        <span id="boosterBadgeTime">60s</span>
+      </div>
+      <div class="auto-badge" id="autoBadge" style="display:none">
+        <span>🤖</span>
+        <span>Auto</span>
+        <span id="autoBadgeTime">0:00</span>
+      </div>
+    </div>
+    <button class="click-btn" id="clickBtn">
+      <span class="halo"></span>
+      <span class="label" data-i18n="click">КЛИК</span>
+    </button>
+  </div>
+</div>
+
+<div class="bottom-buttons">
+  <button id="shopToggle" data-i18n="shopOpen">🛒 Магазин</button>
+  <button class="energy-btn" id="energyToggle">⚡ <span data-i18n="energyBtn">Энергия</span></button>
+  <button class="pass-btn" id="passToggle">🎫 <span data-i18n="passBtn">Пропуск</span></button>
+</div>
+
+<button class="settings-toggle" id="settingsToggle" title="⚙">⚙</button>
+<button class="worlds-toggle" id="worldsToggle">🌍 Миры</button>
+<button class="dev-toggle" id="devToggle">🛠 Dev</button>
+
+<aside class="shop" id="shop">
+  <div class="shop-head">
+    <h2 data-i18n="shopTitle">МАГАЗИН</h2>
+    <button class="close" id="shopClose" data-close>✕</button>
+  </div>
+  <div class="shop-body" id="shopBody"></div>
+</aside>
+
+<!-- МОДАЛКА МИРОВ -->
+<div class="modal-backdrop" id="worldsModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>🌍 ВЫБОР МИРА</h2>
+      <button class="close" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="world-card active" id="worldEarth" onclick="switchWorld('earth')">
+        <div class="w-icon">🌍</div>
+        <div class="w-info">
+          <div class="w-title">Земля</div>
+          <div class="w-desc">Обычный мир. Твоё начало здесь.</div>
+        </div>
+        <div class="w-status">Активен</div>
+      </div>
+      <div class="world-card" id="worldMoon" onclick="switchWorld('moon')">
+        <div class="w-icon">🌕</div>
+        <div class="w-info">
+          <div class="w-title">Луна</div>
+          <div class="w-desc">Новые клики, фоны и кнопки. Множитель ×1.5.</div>
+        </div>
+        <div class="w-status" id="moonStatus">Доступно</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 data-i18n="settingsTitle">НАСТРОЙКИ</h2>
+      <button class="close" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="section" data-i18n="account">АККАУНТ</div>
+      <div class="account-box">
+        <div class="name" id="accountName">—</div>
+        <button class="btn-primary" id="logoutBtn" data-i18n="logout">Выйти</button>
+      </div>
+
+      <div class="section" data-i18n="lang">Язык</div>
+      <div class="seg-row" id="langRow">
+        <button class="seg-btn" data-lang="ru">🇷🇺 Русский</button>
+        <button class="seg-btn" data-lang="en">🇬🇧 English</button>
+      </div>
+
+      <div class="section" data-i18n="quality">Графика</div>
+      <div class="seg-row" id="qualityRow">
+        <button class="seg-btn" data-quality="ultraLow" data-i18n="qualityUltraLow">Оч. низкая</button>
+        <button class="seg-btn" data-quality="low" data-i18n="qualityLow">Низкая</button>
+        <button class="seg-btn" data-quality="medium" data-i18n="qualityMedium">Средняя</button>
+        <button class="seg-btn" data-quality="high" data-i18n="qualityHigh">Высокая</button>
+      </div>
+
+      <div class="section" data-i18n="effectsSection">Эффекты</div>
+      <div class="seg-row" id="effectsRow">
+        <button class="seg-btn" id="toggleClickFx" data-i18n="fxClick">Эффект клика</button>
+        <button class="seg-btn" id="toggleDepthFx" data-i18n="fxDepth">Глубина</button>
+        <button class="seg-btn" id="toggleAnimFx" data-i18n="fxAnim">Анимации</button>
+      </div>
+
+      <div class="section" data-i18n="orientationSection">Ориентация экрана</div>
+      <div class="seg-row" id="orientationRow">
+        <button class="seg-btn" data-orientation="default" data-i18n="orientAuto">Авто</button>
+        <button class="seg-btn" data-orientation="portrait" data-i18n="orientPortrait">Книжная</button>
+        <button class="seg-btn" data-orientation="landscape" data-i18n="orientLandscape">Альбомная</button>
+      </div>
+      <div class="msg" id="orientationMsg" style="font-size:11px;color:rgba(180,205,240,.55);margin-top:6px;min-height:14px;"></div>
+
+      <div class="section" data-i18n="deviceModeSection">Адаптация под устройство</div>
+      <div class="seg-row" id="deviceModeRow">
+        <button class="seg-btn" data-devmode="auto" data-i18n="devAuto">Авто</button>
+        <button class="seg-btn" data-devmode="phone" data-i18n="devPhone">Телефон 16:10</button>
+        <button class="seg-btn" data-devmode="tablet" data-i18n="devTablet">Планшет 3:2</button>
+        <button class="seg-btn" data-devmode="pc169" data-i18n="devPc169">ПК 16:9</button>
+        <button class="seg-btn" data-devmode="pc43" data-i18n="devPc43">ПК 4:3</button>
+        <button class="seg-btn" data-devmode="multi" data-i18n="devMulti">Многооконный</button>
+      </div>
+
+      <div class="section" data-i18n="uiScaleSection">Размер интерфейса (60% - 200%)</div>
+      <div class="dev-size-row">
+        <input type="range" id="uiScaleRange" min="60" max="200" value="100" step="5">
+        <span class="dev-size-label" id="uiScaleLabel">100%</span>
+      </div>
+
+      <div class="section" data-i18n="promo">Промокод</div>
+      <div class="promo-row">
+        <input type="text" id="promoInput" data-i18n-placeholder="promoPlaceholder" placeholder="Введите промокод...">
+        <button class="btn-primary" id="promoBtn" data-i18n="activate">Активировать</button>
+      </div>
+      <div class="msg" id="promoMsg"></div>
+
+      <div class="section" data-i18n="version">Версия</div>
+      <div class="version-badge" id="versionDisplay">v2.0 Beta 2</div>
+      <div style="text-align:center; margin-top:8px; font-size:12px; color:#8ddcff;">
+        <a href="https://t.me/Nerixgame" target="_blank" style="color:#8ddcff; text-decoration:underline;" data-i18n="tgSettingsLink">Подпишись: t.me/Nerixgame</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="codeModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 data-i18n="enterCode">ВВЕДИТЕ КОД</h2>
+      <button class="close" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="promo-row">
+        <input type="text" id="secretCodeInput" placeholder="000-000-000">
+        <button class="btn-primary" id="secretCodeBtn" data-i18n="submit">ОК</button>
+      </div>
+      <div class="msg" id="secretCodeMsg"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="resetConfirmModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 data-i18n="resetTitle">ПОДТВЕРДИТЕ СБРОС</h2>
+      <button class="close" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="section" data-i18n="resetDesc">Напишите 123 для подтверждения полного сброса игры</div>
+      <div class="promo-row">
+        <input type="text" id="resetConfirmInput" data-i18n-placeholder="confirmPlaceholder" placeholder="Введите 123">
+        <button class="btn-primary" id="resetConfirmBtn" data-i18n="resetConfirmBtn">Сбросить</button>
+      </div>
+      <div class="msg" id="resetConfirmMsg"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="updateModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 data-i18n="updateTitle">ДОСТУПНО ОБНОВЛЕНИЕ</h2>
+      <button class="close" data-close>✕</button>
+    </div>
+    <div class="modal-body update-body">
+      <div class="update-icon">🚀</div>
+      <div class="update-version" id="updateVersionText">v2.0 Beta 2</div>
+      <div class="update-desc" data-i18n="updateDesc">Обновление 2.0 Beta 2: разделение механик для Луны и Земли!</div>
+      <a class="update-tg-btn" href="https://t.me/Nerixgame" target="_blank" rel="noopener">
+        <span>📢</span>
+        <span data-i18n="updateTelegram">Перейти в Telegram-канал</span>
+      </a>
+      <button class="update-later-btn" id="updateLaterBtn" data-i18n="updateLater">Позже</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="energyModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>⚡ ЭНЕРГИЯ</h2>
+      <button class="close" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="energy-balance">
+        <div class="eb-label" data-i18n="energyBalance">БАЛАНС ЭНЕРГИИ</div>
+        <div class="eb-value"><span id="energyBalanceValue">0</span> ⚡</div>
+      </div>
+      <div class="session-info">
+        <span data-i18n="sessionTime">Время в игре:</span> <span id="sessionTimeDisplay">0:00</span>
+      </div>
+      <div class="section" data-i18n="energyRewards">НАГРАДЫ ЗА ВРЕМЯ</div>
+      <div id="energyMilestonesList"></div>
+      <div class="section" data-i18n="autoclickerShop">АВТОКЛИКЕР ЗА ЭНЕРГИЮ</div>
+      <div id="autoclickerOffers"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="passModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>🎫 ПРОПУСК</h2>
+      <button class="close" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="pass-header">
+        <div class="pass-points-box">
+          <div class="pp-label" data-i18n="passPoints">ОЧКИ ПРОПУСКА</div>
+          <div class="pp-value" id="passPointsDisplay">0</div>
+        </div>
+        <div class="vip-badge" id="vipBadge" style="display:none">👑 VIP</div>
+      </div>
+      <div id="vipBuySection"></div>
+      <div class="section" data-i18n="dailyTasks">ЕЖЕДНЕВНЫЕ ЗАДАНИЯ</div>
+      <div id="dailyTasksList"></div>
+      <div class="section" data-i18n="passRewards">НАГРАДЫ ПРОПУСКА</div>
+      <div id="passTiersList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="vipPaymentModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>💳 VIP Pass — 500₽</h2>
+      <button class="close" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="section" data-i18n="cardDetails">ДАННЫЕ КАРТЫ</div>
+      <input class="auth-input" id="payCardNum" placeholder="0000 0000 0000 0000" style="margin-bottom:8px" maxlength="19">
+      <div style="display:flex;gap:8px;margin-bottom:8px">
+        <input class="auth-input" id="payCardExp" placeholder="MM/YY" style="flex:1" maxlength="5">
+        <input class="auth-input" id="payCardCvv" placeholder="CVV" style="flex:1" maxlength="4" type="password">
+      </div>
+      <input class="auth-input" id="payCardName" placeholder="Имя владельца" style="margin-bottom:12px">
+      <button class="btn-primary" id="payBtn" style="width:100%">Оплатить 500₽</button>
+      <div class="msg" id="paymentMsg"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="devModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 data-i18n="devPanel">ПАНЕЛЬ РАЗРАБОТЧИКА</h2>
+      <button class="close" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="section" data-i18n="addClicks">Прибавить клики</div>
+      <div class="dev-grid">
+        <button data-dev-add="1000">+1.000</button>
+        <button data-dev-add="10000">+10.000</button>
+        <button data-dev-add="100000">+100.000</button>
+        <button data-dev-add="1000000">+1M</button>
+        <button data-dev-add="100000000">+100M</button>
+        <button data-dev-add="1000000000">+1B</button>
+      </div>
+      <div class="dev-custom">
+        <input type="number" id="devAmount" data-i18n-placeholder="customAmount" placeholder="Своё значение">
+        <button class="btn-primary" id="devAddCustom" data-i18n="add">Добавить</button>
+      </div>
+
+      <div class="section" data-i18n="exactClicks">Точное количество кликов</div>
+      <div class="dev-custom">
+        <input type="number" id="devSetClicksInput" min="0" placeholder="Например, 5000">
+        <button class="btn-primary" id="devSetClicks" data-i18n="setClicks">Установить</button>
+      </div>
+
+      <div class="section" data-i18n="customMultiplier">Кастомный множитель</div>
+      <div class="dev-custom">
+        <input type="number" id="devMultInput" min="1" step="any" data-i18n-placeholder="multPlaceholder" placeholder="Например, 5">
+        <button class="btn-primary" id="devSetMult" data-i18n="setMultiplier">Установить</button>
+      </div>
+      <button class="dev-btn" id="devResetMultNormal" data-i18n="normalMultiplier">Обычный множитель</button>
+
+      <div class="section" data-i18n="energyDev">Энергия</div>
+      <div class="dev-custom">
+        <input type="number" id="devEnergyInput" min="0" placeholder="Энергия">
+        <button class="btn-primary" id="devSetEnergy" data-i18n="setClicks">Установить</button>
+      </div>
+
+      <div class="section" data-i18n="customBoosterSection">Кастомный бустер</div>
+      <div class="dev-custom">
+        <input type="number" id="devBoosterMult" placeholder="Множитель (x)" value="10" min="2" max="10000">
+        <input type="number" id="devBoosterTime" placeholder="Время (сек)" value="60" min="1" max="3600">
+      </div>
+      <button class="dev-btn" id="devActivateBooster" data-i18n="activateBooster">Активировать бустер</button>
+
+      <div class="section" data-i18n="resetMultiplier">Сбросить множитель</div>
+      <button class="dev-btn danger" id="devResetMult" data-i18n="resetMultiplier">Сбросить множитель</button>
+
+      <div class="section" data-i18n="resetPurchases">Сбросить покупки</div>
+      <button class="dev-btn danger" id="devResetPurchases" data-i18n="resetPurchases">Сбросить покупки</button>
+
+      <div class="section" data-i18n="freePurchases">Бесплатные покупки</div>
+      <button class="dev-btn" id="devToggleFree">🆓 Бесплатные покупки</button>
+
+      <div class="section" data-i18n="freeAll">Купить всё бесплатно</div>
+      <button class="dev-btn" id="devBuyAll" data-i18n="freeAll">Купить всё бесплатно</button>
+
+      <div class="section" data-i18n="rgbSection">RGB подсветка</div>
+      <button class="dev-btn" id="devRgbButton" data-i18n="rgbButton">🌈 RGB подсветка кнопки</button>
+      <button class="dev-btn" id="devRgbBg" data-i18n="rgbBg">🌈 RGB подсветка фона</button>
+
+      <div class="section" data-i18n="autoclicker">Автокликер</div>
+      <div class="dev-size-row">
+        <input type="range" id="autoSpeedRange" min="1" max="1000" value="100" step="1">
+        <span class="dev-size-label" id="autoSpeedLabel">100 ms</span>
+      </div>
+      <div class="auto-quick" id="autoQuickRow">
+        <button data-auto-speed="1000">1000</button>
+        <button data-auto-speed="500">500</button>
+        <button data-auto-speed="250">250</button>
+        <button data-auto-speed="100">100</button>
+        <button data-auto-speed="50">50</button>
+        <button data-auto-speed="10">10</button>
+        <button data-auto-speed="5">5</button>
+        <button data-auto-speed="1">1</button>
+      </div>
+      <div class="auto-warning" id="autoWarning" style="display:none" data-i18n="autoWarning">⚠ При высокой скорости нажатий игра может тормозить</div>
+      <div class="auto-buttons">
+        <button class="dev-btn" id="autoConfirm" data-i18n="autoConfirm">✅ Подтвердить</button>
+        <button class="dev-btn danger" id="autoBack" data-i18n="autoBack">← Назад</button>
+      </div>
+      <div class="auto-status" id="autoStatus"></div>
+
+      <div class="section" data-i18n="panelSize">Размер панели</div>
+      <div class="dev-size-row">
+        <input type="range" id="devSizeRange" min="50" max="150" value="100">
+        <span class="dev-size-label" id="devSizeLabel">100%</span>
+      </div>
+
+      <div class="section" data-i18n="promosSection">Промокоды</div>
+      <button class="dev-btn" id="devShowPromos" data-i18n="showPromos">📋 Список всех промокодов</button>
+      <div class="promos-list" id="promosList" style="display:none;"></div>
+
+      <div class="section" data-i18n="removeClicks">Обнулить клики</div>
+      <button class="dev-btn danger" id="devReset" data-i18n="removeClicks">Обнулить клики</button>
+    </div>
+  </div>
+</div>
+
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="auth-step" id="authStepLang">
+      <h1 id="authLangTitle">Выберите язык / Choose language</h1>
+      <div class="auth-lang-btns">
+        <button class="auth-btn" data-auth-lang="ru">🇷🇺<br>Русский</button>
+        <button class="auth-btn" data-auth-lang="en">🇬🇧<br>English</button>
+      </div>
+    </div>
+    <div class="auth-step" id="authStepChoice">
+      <h1 id="authChoiceTitle">Аккаунт</h1>
+      <div class="auth-sub" id="authChoiceSub">Войдите или играйте как гость</div>
+      <button class="auth-btn" id="authBtnRegister">Регистрация</button>
+      <button class="auth-btn" id="authBtnLogin">Вход по ID и паролю</button>
+      <button class="auth-btn secondary" id="authBtnGuest">Войти как гость (офлайн)</button>
+      <button class="auth-btn link" id="authBtnBackLang">← Назад к языку</button>
+    </div>
+    <div class="auth-step" id="authStepRegister">
+      <h1 id="authRegTitle">Регистрация</h1>
+      <input class="auth-input" id="regId" placeholder="ID (3–20 символов)">
+      <input class="auth-input" id="regPass" type="password" placeholder="Пароль (мин. 4 символа)">
+      <input class="auth-input" id="regPass2" type="password" placeholder="Повторите пароль">
+      <button class="auth-btn" id="authRegSubmit">Создать аккаунт</button>
+      <button class="auth-btn link" id="authRegBack">← Назад</button>
+      <div class="auth-msg" id="authRegMsg"></div>
+    </div>
+    <div class="auth-step" id="authStepLogin">
+      <h1 id="authLogTitle">Вход</h1>
+      <input class="auth-input" id="loginId" placeholder="ID">
+      <input class="auth-input" id="loginPass" type="password" placeholder="Пароль">
+      <button class="auth-btn" id="authLogSubmit">Войти</button>
+      <button class="auth-btn link" id="authLogBack">← Назад</button>
+      <div class="auth-msg" id="authLogMsg"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================== ВЕРСИЯ ================== */
+const GAME_VERSION = '2.0 Beta 2';
+
+/* ================== СЛОВАРИ ================== */
+const I18N = {
+  ru: {
+    clicks:'КЛИКИ', mult:'МНОЖИТЕЛЬ', click:'КЛИК',
+    shopOpen:'🛒 Магазин', shopClose:'✕ Закрыть', shopTitle:'МАГАЗИН',
+    energyBtn:'Энергия', passBtn:'Пропуск',
+    settingsTitle:'НАСТРОЙКИ', lang:'Язык', quality:'Графика',
+    qualityUltraLow:'Оч. низкая (без GPU)', qualityLow:'Низкая', qualityMedium:'Средняя', qualityHigh:'Высокая',
+    effectsSection:'Эффекты', fxClick:'Эффект клика', fxDepth:'Глубина', fxAnim:'Анимации',
+    orientationSection:'Ориентация экрана',
+    orientAuto:'Авто', orientPortrait:'Книжная', orientLandscape:'Альбомная',
+    deviceModeSection:'Адаптация под устройство',
+    devAuto:'Авто', devPhone:'Телефон 16:10', devTablet:'Планшет 3:2',
+    devPc169:'ПК 16:9', devPc43:'ПК 4:3', devMulti:'Многооконный',
+    uiScaleSection:'Размер интерфейса (60% - 200%)',
+    promo:'Промокод', promoPlaceholder:'Введите промокод...', activate:'Активировать',
+    upgrade:'УЛУЧШЕНИЕ', boosters:'БУСТЕРЫ', backgrounds:'ФОН', buttons:'КНОПКА «КЛИК»',
+    rebirth:'ПЕРЕРОЖДЕНИЕ', rebirthLevel:'Уровень',
+    multUpgrade:'Множитель', currently:'Сейчас', willBe:'станет',
+    active:'Активен', activeF:'Активна', select:'Выбрать', bought:'Куплено',
+    newLookBg:'Новый облик фона', newLookBtn:'Новый облик кнопки',
+    devPanel:'ПАНЕЛЬ РАЗРАБОТЧИКА', addClicks:'Прибавить клики',
+    freeAll:'Купить всё бесплатно', customAmount:'Своё значение', add:'Добавить',
+    removeClicks:'Обнулить клики', closeBtn:'Закрыть',
+    invalidCode:'Неверный промокод', codeActivated:'Промокод активирован!',
+    alreadyUsed:'Уже использован', enterCode:'ВВЕДИТЕ КОД', submit:'ОК',
+    wrongCode:'Неверный код', free:'БЕСПЛАТНО',
+    resetTitle:'ПОДТВЕРДИТЕ СБРОС',
+    resetDesc:'Напишите 123 для подтверждения полного сброса игры',
+    resetConfirmBtn:'Сбросить', confirmPlaceholder:'Введите 123',
+    resetWrong:'Неверный код. Введите 123',
+    customMultiplier:'Кастомный множитель', setMultiplier:'Установить',
+    normalMultiplier:'Обычный множитель', multPlaceholder:'Например, 5',
+    resetMultiplier:'Сбросить множитель', resetPurchases:'Сбросить покупки',
+    exactClicks:'Точное количество кликов', setClicks:'Установить',
+    freePurchases:'Бесплатные покупки', freeOn:'🆓 Бесплатные покупки: ВКЛ', freeOff:'🚫 Бесплатные покупки: ВЫКЛ',
+    rgbSection:'RGB подсветка', rgbButton:'🌈 RGB подсветка кнопки', rgbBg:'🌈 RGB подсветка фона',
+    panelSize:'Размер панели', promosSection:'Промокоды', showPromos:'📋 Список всех промокодов',
+    used:'Использован',
+    account:'АККАУНТ', logout:'Выйти', guest:'Гость',
+    autoclicker:'АВТОКЛИКЕР', autoWarning:'⚠ При высокой скорости нажатий игра может тормозить',
+    autoConfirm:'✅ Подтвердить', autoBack:'← Назад', autoRunning:'▶ Работает', autoStopped:'⏸ Остановлен',
+    version:'Версия', updateTitle:'ДОСТУПНО ОБНОВЛЕНИЕ',
+    updateDesc:'Обновление 2.0 Beta 2: разделение механик для Луны и Земли!',
+    updateTelegram:'Перейти в Telegram-канал', updateLater:'Позже',
+    energyBalance:'БАЛАНС ЭНЕРГИИ', sessionTime:'Время в игре',
+    energyRewards:'НАГРАДЫ ЗА ВРЕМЯ', autoclickerShop:'АВТОКЛИКЕР ЗА ЭНЕРГИЮ',
+    passPoints:'ОЧКИ ПРОПУСКА', dailyTasks:'ЕЖЕДНЕВНЫЕ ЗАДАНИЯ', passRewards:'НАГРАДЫ ПРОПУСКА',
+    claimBtn:'Забрать', claimed:'Получено', locked:'Заблокировано',
+    rebirthConfirm:'Переродиться за', rebirthMax:'МАКСИМУМ',
+    energyDev:'Энергия', cardDetails:'ДАННЫЕ КАРТЫ',
+    customBoosterSection:'Кастомный бустер', activateBooster:'Активировать бустер',
+    tgSettingsLink:'Подпишись: t.me/Nerixgame',
+    moonClicks:'ЛУННЫЕ КЛИКИ'
+  },
+  en: {
+    clicks:'CLICKS', mult:'MULTIPLIER', click:'CLICK',
+    shopOpen:'🛒 Shop', shopClose:'✕ Close', shopTitle:'SHOP',
+    energyBtn:'Energy', passBtn:'Pass',
+    settingsTitle:'SETTINGS', lang:'Language', quality:'Graphics',
+    qualityUltraLow:'Ultra Low (No GPU)', qualityLow:'Low', qualityMedium:'Medium', qualityHigh:'High',
+    effectsSection:'Effects', fxClick:'Click FX', fxDepth:'Depth FX', fxAnim:'Animations',
+    orientationSection:'Screen orientation',
+    orientAuto:'Auto', orientPortrait:'Portrait', orientLandscape:'Landscape',
+    deviceModeSection:'Device adaptation',
+    devAuto:'Auto', devPhone:'Phone 16:10', devTablet:'Tablet 3:2',
+    devPc169:'PC 16:9', devPc43:'PC 4:3', devMulti:'Multi-window',
+    uiScaleSection:'UI Size (60% - 200%)',
+    promo:'Promo code', promoPlaceholder:'Enter promo code...', activate:'Activate',
+    upgrade:'UPGRADE', boosters:'BOOSTERS', backgrounds:'BACKGROUND', buttons:'CLICK BUTTON',
+    rebirth:'REBIRTH', rebirthLevel:'Level',
+    multUpgrade:'Multiplier', currently:'Now', willBe:'will be',
+    active:'Active', activeF:'Active', select:'Select', bought:'Owned',
+    newLookBg:'New background look', newLookBtn:'New button look',
+    devPanel:'DEV PANEL', addClicks:'Add clicks',
+    freeAll:'Buy everything free', customAmount:'Custom amount', add:'Add',
+    removeClicks:'Reset clicks', closeBtn:'Close',
+    invalidCode:'Invalid promo code', codeActivated:'Promo code activated!',
+    alreadyUsed:'Already used', enterCode:'ENTER CODE', submit:'OK',
+    wrongCode:'Wrong code', free:'FREE',
+    resetTitle:'CONFIRM RESET',
+    resetDesc:'Type 123 to confirm a full game reset',
+    resetConfirmBtn:'Reset', confirmPlaceholder:'Enter 123',
+    resetWrong:'Wrong code. Type 123',
+    customMultiplier:'Custom multiplier', setMultiplier:'Set',
+    normalMultiplier:'Normal multiplier', multPlaceholder:'For example, 5',
+    resetMultiplier:'Reset multiplier', resetPurchases:'Reset purchases',
+    exactClicks:'Exact clicks amount', setClicks:'Set',
+    freePurchases:'Free purchases', freeOn:'🆓 Free purchases: ON', freeOff:'🚫 Free purchases: OFF',
+    rgbSection:'RGB glow', rgbButton:'🌈 RGB button glow', rgbBg:'🌈 RGB background glow',
+    panelSize:'Panel size', promosSection:'Promo codes', showPromos:'📋 List of all promo codes',
+    used:'Used',
+    account:'ACCOUNT', logout:'Log out', guest:'Guest',
+    autoclicker:'AUTOCLICKER', autoWarning:'⚠ High click rates may cause lag',
+    autoConfirm:'✅ Confirm', autoBack:'← Back', autoRunning:'▶ Running', autoStopped:'⏸ Stopped',
+    version:'Version', updateTitle:'UPDATE AVAILABLE',
+    updateDesc:'Update 2.0 Beta 2: separate mechanics for Moon and Earth!',
+    updateTelegram:'Go to Telegram channel', updateLater:'Later',
+    energyBalance:'ENERGY BALANCE', sessionTime:'Time in game',
+    energyRewards:'TIME REWARDS', autoclickerShop:'AUTOCLICKER FOR ENERGY',
+    passPoints:'PASS POINTS', dailyTasks:'DAILY TASKS', passRewards:'PASS REWARDS',
+    claimBtn:'Claim', claimed:'Claimed', locked:'Locked',
+    rebirthConfirm:'Rebirth for', rebirthMax:'MAX',
+    energyDev:'Energy', cardDetails:'CARD DETAILS',
+    customBoosterSection:'Custom Booster', activateBooster:'Activate Booster',
+    tgSettingsLink:'Subscribe: t.me/Nerixgame',
+    moonClicks:'MOON CLICKS'
+  }
+};
+
+const AUTH_I18N = {
+  ru: {
+    langTitle:'Выберите язык', choiceTitle:'Аккаунт', choiceSub:'Войдите или играйте как гость',
+    registerBtn:'Регистрация', loginBtn:'Вход по ID и паролю', guestBtn:'Войти как гость (офлайн)',
+    backToLang:'← Назад к языку', back:'← Назад',
+    regTitle:'Регистрация', regId:'ID (3–20 символов)', regPass:'Пароль (мин. 4 символа)',
+    regPass2:'Повторите пароль', regSubmit:'Создать аккаунт',
+    logTitle:'Вход', logId:'ID', logPass:'Пароль', logSubmit:'Войти',
+    idShort:'ID должен содержать 3–20 символов (a-z, 0-9, _, -)',
+    passShort:'Пароль должен быть минимум 4 символа',
+    passMismatch:'Пароли не совпадают', idTaken:'Такой ID уже занят',
+    accNotFound:'Аккаунт не найден', wrongPass:'Неверный пароль',
+    welcome:'Аккаунт создан!', loggingIn:'Вход...', logoutConfirm:'Выйти из аккаунта?'
+  },
+  en: {
+    langTitle:'Choose language', choiceTitle:'Account', choiceSub:'Log in or play as guest',
+    registerBtn:'Sign up', loginBtn:'Log in with ID & password', guestBtn:'Enter as guest (offline)',
+    backToLang:'← Back to language', back:'← Back',
+    regTitle:'Sign up', regId:'ID (3–20 chars)', regPass:'Password (min 4 chars)',
+    regPass2:'Repeat password', regSubmit:'Create account',
+    logTitle:'Log in', logId:'ID', logPass:'Password', logSubmit:'Log in',
+    idShort:'ID must be 3–20 chars (a-z, 0-9, _, -)',
+    passShort:'Password must be at least 4 chars',
+    passMismatch:'Passwords do not match', idTaken:'This ID is already taken',
+    accNotFound:'Account not found', wrongPass:'Wrong password',
+    welcome:'Account created!', loggingIn:'Logging in...', logoutConfirm:'Log out of account?'
+  }
+};
+
+/* ================== WORLDS CONFIG ================== */
+const WORLDS = {
+  earth: { name: {ru: 'Земля', en: 'Earth'}, baseClick: 1, multBase: 2, priceMult: 1, currency: {ru: 'КЛИКИ', en: 'CLICKS'} },
+  moon: { name: {ru: 'Луна', en: 'Moon'}, baseClick: 0.5, multBase: 1.5, priceMult: 10, currency: {ru: 'ЛУННЫЕ КЛИКИ', en: 'MOON CLICKS'} }
+};
+
+/* ================== ИГРОВЫЕ ДАННЫЕ ================== */
+const BG = {
+  // Earth
+  aurora:    { world:'earth', name:{ru:'Северное сияние', en:'Aurora'},       price:0,     icon:'🌌', c:['#2563eb','#0d9488','#7c3aed','#0891b2'] },
+  cosmos:    { world:'earth', name:{ru:'Глубокий космос', en:'Deep Cosmos'},  price:90,    icon:'🪐', c:['#6d28d9','#1e40af','#4c1d95','#0ea5e9'] },
+  sunset:    { world:'earth', name:{ru:'Закат', en:'Sunset'},                 price:300,   icon:'🌅', c:['#f97316','#be185d','#7c2d12','#f59e0b'] },
+  emerald:   { world:'earth', name:{ru:'Изумруд', en:'Emerald'},              price:900,   icon:'💚', c:['#059669','#0d9488','#065f46','#22d3ee'] },
+  ocean:     { world:'earth', name:{ru:'Океан', en:'Ocean'},                  price:2500,  icon:'🌊', c:['#0284c7','#0e7490','#1e40af','#06b6d4'] },
+  nebula:    { world:'earth', name:{ru:'Туманность', en:'Nebula'},            price:5000,  icon:'🌫️', c:['#ec4899','#8b5cf6','#3b82f6','#f0abfc'] },
+  magma:     { world:'earth', name:{ru:'Магма', en:'Magma'},                  price:12000, icon:'🌋', c:['#dc2626','#ea580c','#7f1d1d','#fbbf24'] },
+  frost:     { world:'earth', name:{ru:'Мороз', en:'Frost'},                  price:25000, icon:'❄️', c:['#e0f2fe','#38bdf8','#0369a1','#bae6fd'] },
+  antimatter:{ world:'earth', name:{ru:'Антиматерия', en:'Antimatter'},       price:0,     icon:'⚛️', c:['#a855f7','#ec4899','#7c3aed','#f0abfc'], secret:true },
+  // Earth New
+  forest:    { world:'earth', name:{ru:'Лес', en:'Forest'},                   price:45000, icon:'🌲', c:['#166534','#22c55e','#065f46','#84cc16'] },
+  city:      { world:'earth', name:{ru:'Ночной город', en:'Night City'},      price:80000, icon:'🏙️', c:['#4c1d95','#1e3a8a','#312e81','#0ea5e9'] },
+  desert:    { world:'earth', name:{ru:'Пустыня', en:'Desert'},               price:150000,icon:'🏜️', c:['#b45309','#f59e0b','#78350f','#fde047'] },
+  space:     { world:'earth', name:{ru:'Космос', en:'Space'},                 price:300000,icon:'🌠', c:['#0f172a','#1e1b4b','#312e81','#8b5cf6'] },
+  lava:      { world:'earth', name:{ru:'Лава', en:'Lava'},                    price:600000,icon:'🌋', c:['#7f1d1d','#ef4444','#450a0a','#f97316'] },
+  ice:       { world:'earth', name:{ru:'Ледники', en:'Glaciers'},             price:1.2e6, icon:'🧊', c:['#bae6fd','#38bdf8','#0284c7','#e0f2fe'] },
+  clouds:    { world:'earth', name:{ru:'Облака', en:'Clouds'},                price:2.5e6, icon:'☁️', c:['#f8fafc','#94a3b8','#475569','#cbd5e1'] },
+  galaxy:    { world:'earth', name:{ru:'Галактика', en:'Galaxy'},             price:5e6,   icon:'🌌', c:['#4c1d95','#8b5cf6','#1e1b4b','#d946ef'] },
+  void:      { world:'earth', name:{ru:'Пустота', en:'Void'},                 price:1e7,   icon:'🕳️', c:['#000000','#111827','#1f2937','#374151'] },
+  // Moon (10)
+  moonAurora:{ world:'moon', name:{ru:'Лунное сияние', en:'Moon Aurora'},     price:0,     icon:'🌙', c:['#1e1b4b','#4c1d95','#0ea5e9','#2dd4bf'] },
+  crater:    { world:'moon', name:{ru:'Кратер', en:'Crater'},                 price:500,   icon:'☄️', c:['#334155','#475569','#1e293b','#94a3b8'] },
+  lunarBase: { world:'moon', name:{ru:'Лунная база', en:'Lunar Base'},        price:2500,  icon:'🏠', c:['#cbd5e1','#64748b','#334155','#38bdf8'] },
+  earthRise: { world:'moon', name:{ru:'Восход Земли', en:'Earth Rise'},       price:10000, icon:'🌍', c:['#0f172a','#2563eb','#0ea5e9','#ffffff'] },
+  starVoid:  { world:'moon', name:{ru:'Звездная пустота', en:'Star Void'},    price:50000, icon:'✨', c:['#000000','#0f172a','#1e293b','#e2e8f0'] },
+  nebulaPink:{ world:'moon', name:{ru:'Розовая туманность', en:'Pink Nebula'},price:200000,icon:'🪷', c:['#be185d','#ec4899','#831843','#fbcfe8'] },
+  meteor:    { world:'moon', name:{ru:'Метеоритный дождь', en:'Meteor Shower'},price:8e5,  icon:'🌠', c:['#7c2d12','#ea580c','#431407','#fcd34d'] },
+  darkSide:  { world:'moon', name:{ru:'Тёмная сторона', en:'Dark Side'},      price:3e6,   icon:'🌑', c:['#000000','#111111','#222222','#333333'] },
+  solarFlare:{ world:'moon', name:{ru:'Солнечная вспышка', en:'Solar Flare'}, price:1.2e7, icon:'☀️', c:['#7f1d1d','#dc2626','#f59e0b','#fef08a'] },
+  cosmicDust:{ world:'moon', name:{ru:'Космическая пыль', en:'Cosmic Dust'},  price:5e7,   icon:'🌌', c:['#1e1b4b','#6d28d9','#c084fc','#fdf4ff'] }
+};
+
+const BTN = {
+  // Earth
+  neon:      { world:'earth', name:{ru:'Неон', en:'Neon'},         price:0,    icon:'💠', bg:'radial-gradient(circle at 35% 30%, #7dd3fc, #3b82f6 45%, #6d28d9 100%)', glow:'rgba(59,130,246,.75)' },
+  gold:      { world:'earth', name:{ru:'Золото', en:'Gold'},       price:150,  icon:'🟡', bg:'radial-gradient(circle at 35% 30%, #fef3c7, #f59e0b 45%, #b45309 100%)', glow:'rgba(245,158,11,.75)' },
+  crystal:   { world:'earth', name:{ru:'Кристалл', en:'Crystal'},  price:500,  icon:'💎', bg:'radial-gradient(circle at 35% 30%, #ecfeff, #22d3ee 45%, #0e7490 100%)', glow:'rgba(34,211,238,.8)' },
+  ice:       { world:'earth', name:{ru:'Лёд', en:'Ice'},           price:800,  icon:'🧊', bg:'radial-gradient(circle at 35% 30%, #e0f7ff, #7dd3fc 45%, #0284c7 100%)', glow:'rgba(125,211,252,.8)' },
+  fire:      { world:'earth', name:{ru:'Пламя', en:'Fire'},        price:1800, icon:'🔥', bg:'radial-gradient(circle at 35% 30%, #fde68a, #ef4444 45%, #7f1d1d 100%)', glow:'rgba(239,68,68,.85)' },
+  toxic:     { world:'earth', name:{ru:'Токсик', en:'Toxic'},      price:2500, icon:'☢️', bg:'radial-gradient(circle at 35% 30%, #bbf7d0, #22c55e 45%, #14532d 100%)', glow:'rgba(34,197,94,.85)' },
+  royal:     { world:'earth', name:{ru:'Королевская', en:'Royal'}, price:8000, icon:'👑', bg:'radial-gradient(circle at 35% 30%, #fef9c3, #eab308 45%, #713f12 100%)', glow:'rgba(234,179,8,.85)' },
+  galaxy:    { world:'earth', name:{ru:'Галактика', en:'Galaxy'},  price:15000,icon:'🌠', bg:'radial-gradient(circle at 35% 30%, #f5d0fe, #a855f7 45%, #1e1b4b 100%)', glow:'rgba(168,85,247,.9)' },
+  antimatter:{ world:'earth', name:{ru:'Антиматерия', en:'Antimatter'}, price:0, icon:'⚛️', bg:'radial-gradient(circle at 35% 30%, #f0abfc, #a855f7 45%, #4c1d95 100%)', glow:'rgba(168,85,247,.9)', secret:true },
+  // Earth New
+  diamond:   { world:'earth', name:{ru:'Алмаз', en:'Diamond'},     price:30000,icon:'💎', bg:'radial-gradient(circle at 35% 30%, #ffffff, #bae6fd 45%, #0369a1 100%)', glow:'rgba(186,230,253,.9)' },
+  emerald:   { world:'earth', name:{ru:'Изумруд', en:'Emerald'},   price:60000,icon:'🟢', bg:'radial-gradient(circle at 35% 30%, #d1fae5, #10b981 45%, #064e3b 100%)', glow:'rgba(16,185,129,.85)' },
+  ruby:      { world:'earth', name:{ru:'Рубин', en:'Ruby'},        price:120000,icon:'🔴', bg:'radial-gradient(circle at 35% 30%, #fecaca, #ef4444 45%, #7f1d1d 100%)', glow:'rgba(239,68,68,.9)' },
+  sapphire:  { world:'earth', name:{ru:'Сапфир', en:'Sapphire'},   price:250000,icon:'🔵', bg:'radial-gradient(circle at 35% 30%, #bfdbfe, #3b82f6 45%, #1e3a8a 100%)', glow:'rgba(59,130,246,.9)' },
+  obsidian:  { world:'earth', name:{ru:'Обсидиан', en:'Obsidian'}, price:500000,icon:'⚫', bg:'radial-gradient(circle at 35% 30%, #64748b, #0f172a 45%, #000000 100%)', glow:'rgba(100,116,139,.8)' },
+  wood:      { world:'earth', name:{ru:'Дерево', en:'Wood'},       price:1e6,   icon:'🪵', bg:'radial-gradient(circle at 35% 30%, #fed7aa, #b45309 45%, #451a03 100%)', glow:'rgba(180,83,9,.8)' },
+  slime:     { world:'earth', name:{ru:'Слайм', en:'Slime'},       price:2.5e6, icon:'🟩', bg:'radial-gradient(circle at 35% 30%, #bbf7d0, #22c55e 45%, #166534 100%)', glow:'rgba(34,197,94,.9)' },
+  // Moon (9)
+  moonNeon:  { world:'moon', name:{ru:'Лунный неон', en:'Moon Neon'}, price:0,    icon:'🌙', bg:'radial-gradient(circle at 35% 30%, #c4b5fd, #8b5cf6 45%, #4c1d95 100%)', glow:'rgba(139,92,246,.85)' },
+  moonRock:  { world:'moon', name:{ru:'Лунный камень', en:'Moon Rock'},price:1000, icon:'🪨', bg:'radial-gradient(circle at 35% 30%, #cbd5e1, #64748b 45%, #1e293b 100%)', glow:'rgba(148,163,184,.7)' },
+  astronaut: { world:'moon', name:{ru:'Астронавт', en:'Astronaut'},  price:5000,  icon:'👨‍🚀', bg:'radial-gradient(circle at 35% 30%, #e0f2fe, #38bdf8 45%, #0369a1 100%)', glow:'rgba(56,189,248,.8)' },
+  satellite: { world:'moon', name:{ru:'Спутник', en:'Satellite'},    price:20000, icon:'🛰️', bg:'radial-gradient(circle at 35% 30%, #f1f5f9, #94a3b8 45%, #334155 100%)', glow:'rgba(148,163,184,.9)' },
+  meteorite: { world:'moon', name:{ru:'Метеорит', en:'Meteorite'},   price:80000, icon:'☄️', bg:'radial-gradient(circle at 35% 30%, #fed7aa, #ea580c 45%, #431407 100%)', glow:'rgba(234,88,12,.9)' },
+  plasma:    { world:'moon', name:{ru:'Плазма', en:'Plasma'},        price:300000,icon:'⚡', bg:'radial-gradient(circle at 35% 30%, #fbcfe8, #d946ef 45%, #701a75 100%)', glow:'rgba(217,70,239,.9)' },
+  moonGlass: { world:'moon', name:{ru:'Лунное стекло', en:'Moon Glass'},price:1e6, icon:'🪟', bg:'radial-gradient(circle at 35% 30%, #e0f2fe, #7dd3fc 45%, #0284c7 100%)', glow:'rgba(125,211,252,.8)' },
+  alien:     { world:'moon', name:{ru:'Пришелец', en:'Alien'},       price:5e6,   icon:'👽', bg:'radial-gradient(circle at 35% 30%, #a7f3d0, #10b981 45%, #064e3b 100%)', glow:'rgba(16,185,129,.9)' },
+  blackHole: { world:'moon', name:{ru:'Чёрная дыра', en:'Black Hole'},price:2e7,  icon:'🕳️', bg:'radial-gradient(circle at 35% 30%, #4c1d95, #1e1b4b 45%, #000000 100%)', glow:'rgba(109,40,217,.9)' }
+};
+
+const BOOSTERS_EARTH = {
+  x10:  { name:{ru:'x10 Импульс', en:'x10 Pulse'}, mult:10, duration:60, price:400000, cooldown:1800, icon:'⚡', desc:{ru:'×10 кликов · 1 мин', en:'×10 clicks · 1 min'}, highPriceMult:1 },
+  x50:  { name:{ru:'x50 Взрыв', en:'x50 Blast'},   mult:50, duration:60, price:2000000, cooldown:1800, icon:'💥', desc:{ru:'×50 кликов · 1 мин', en:'×50 clicks · 1 min'}, highPriceMult:2 },
+  x100: { name:{ru:'x100 Гранд', en:'x100 Grand'}, mult:100, duration:60, price:35000000, cooldown:1800, icon:'🌟', desc:{ru:'×100 кликов · 1 мин', en:'×100 clicks · 1 min'}, highPriceMult:3 },
+  x500: { name:{ru:'X500 СУПЕРНОВАЯ', en:'X500 SUPERNOVA'}, mult:500, duration:30, price:1000000000, cooldown:1800, icon:'☄️', special:true, desc:{ru:'×500 кликов · 30 сек', en:'×500 clicks · 30 sec'}, highPriceMult:5 },
+  x1000:{ name:{ru:'X1000 МЕГА', en:'X1000 MEGA'}, mult:1000, duration:30, price:250000000000, cooldown:1800, icon:'🔥', special:true, desc:{ru:'×1000 кликов · 30 сек', en:'×1000 clicks · 30 sec'}, highPriceMult:10 }
+};
+
+const BOOSTERS_MOON = {
+  x2:  { name:{ru:'x2 Low boost', en:'x2 Low boost'}, mult:2, duration:50, price:1000000, cooldown:1800, icon:'⚡', desc:{ru:'×2 кликов · 50 сек', en:'×2 clicks · 50 sec'} },
+  x5:  { name:{ru:'x5 boost', en:'x5 boost'},         mult:5, duration:50, price:30000000, cooldown:1800, icon:'💥', desc:{ru:'×5 кликов · 50 сек', en:'×5 clicks · 50 sec'} },
+  x10: { name:{ru:'x10 Super boost', en:'x10 Super boost'}, mult:10, duration:50, price:500000000, cooldown:1800, icon:'🌟', desc:{ru:'×10 кликов · 50 сек', en:'×10 clicks · 50 sec'} },
+  x50: { name:{ru:'x50 Ultra Boost', en:'x50 Ultra Boost'}, mult:50, duration:40, price:20000000000, cooldown:1800, icon:'☄️', desc:{ru:'×50 кликов · 40 сек', en:'×50 clicks · 40 sec'} },
+  x100:{ name:{ru:'x100 Ultra Plus BOOST', en:'x100 Ultra Plus BOOST'}, mult:100, duration:25, price:400000000000, cooldown:1800, icon:'🌠', desc:{ru:'×100 кликов · 25 сек', en:'×100 clicks · 25 sec'} },
+  x500:{ name:{ru:'X500 MAX BOOST', en:'X500 MAX BOOST'}, mult:500, duration:25, price:5000000000000, cooldown:1800, icon:'👑', special:true, desc:{ru:'×500 кликов · 25 сек', en:'×500 clicks · 25 sec'} }
+};
+
+function getBoosters() {
+  return state.world === 'earth' ? BOOSTERS_EARTH : BOOSTERS_MOON;
+}
+
+const PRICE_BOOST_THRESHOLD = 1000000000;
+
+const PROMOS = {
+  'start':         { type:'clicks', amount:10000 },
+  'infinityclick': { type:'clicks', amount:100000000 },
+  'antimatter':    { type:'unlock' },
+  'modmenu':       { type:'modal' },
+  'reset':         { type:'reset' },
+  'freestart':     { type:'boosterDiscount' },
+  'moonbase':      { type:'clicks', amount:50000 },
+  'nerix200':      { type:'clicks', amount:200000 },
+  'lunarmoney':    { type:'clicks', amount:10000 },
+  'beta_tester':   { type:'vip' },
+  'clickerpro':    { type:'clicks', amount:5000000 }
+};
+
+const PROMO_DESC = {
+  ru: {
+    'start':'+10.000 кликов', 'infinityclick':'+100.000.000 кликов',
+    'antimatter':'Секретный фон и кнопка «Антиматерия»',
+    'modmenu':'Панель разработчика (код: 999-555-123)',
+    'reset':'Полный сброс игры (подтверждение: 123)',
+    'freestart':'Скидка 25% на ОДИН бустер (одноразово)',
+    'moonbase':'+50.000 кликов на Луне',
+    'nerix200':'+200.000 кликов',
+    'lunarmoney':'+10.000 лунных кликов',
+    'beta_tester':'Бесплатный VIP Пропуск (Бета-тест)',
+    'clickerpro':'+5.000.000 кликов'
+  },
+  en: {
+    'start':'+10,000 clicks', 'infinityclick':'+100,000,000 clicks',
+    'antimatter':'Secret background & button "Antimatter"',
+    'modmenu':'Dev panel (code: 999-555-123)',
+    'reset':'Full game reset (confirmation: 123)',
+    'freestart':'25% off ONE booster (one-time)',
+    'moonbase':'+50,000 Moon clicks',
+    'nerix200':'+200,000 clicks',
+    'lunarmoney':'+10,000 Moon clicks',
+    'beta_tester':'Free VIP Pass (Beta test)',
+    'clickerpro':'+5,000,000 clicks'
+  }
+};
+
+const SECRET_DEV_CODE = '999-555-123';
+const REBIRTH_COSTS = [1e6, 1e9, 1e12, 1e15, 1e18, 1e21, 1e24, 1e27, 1e30, 1e33];
+const MAX_REBIRTH_LEVEL = 10;
+const ENERGY_MILESTONES = [
+  { min: 5,  energy: 25 }, { min: 10, energy: 40 },
+  { min: 25, energy: 100 }, { min: 40, energy: 150 }, { min: 60, energy: 250 }
+];
+const SHOP_AUTOCLICKER_OFFERS_EARTH = [
+  { minutes: 10, energy: 50 }, { minutes: 25, energy: 150 }, { minutes: 40, energy: 320 }
+];
+const SHOP_AUTOCLICKER_OFFERS_MOON = [
+  { minutes: 5, energy: 100 }, { minutes: 15, energy: 250 }, { minutes: 25, energy: 500 }, { minutes: 40, energy: 1000 }
+];
+function getShopAutoclickerOffers() {
+  return state.world === 'earth' ? SHOP_AUTOCLICKER_OFFERS_EARTH : SHOP_AUTOCLICKER_OFFERS_MOON;
+}
+const AUTO_CLICK_INTERVAL_MS = 100;
+const ENERGY_CYCLE_MS = 60 * 60 * 1000;
+
+const DAILY_TASKS_EARTH = [
+  { id:'click500', name:{ru:'Кликнуть 500 раз', en:'Click 500 times'}, points:20, icon:'👆' },
+  { id:'booster',  name:{ru:'Использовать бустер', en:'Use a booster'}, points:20, icon:'⚡' },
+  { id:'mult3',    name:{ru:'Купить 3 множителя', en:'Buy 3 multipliers'}, points:20, icon:'📈' },
+  { id:'play5',    name:{ru:'Играть 5 минут', en:'Play 5 minutes'}, points:20, icon:'⏱' },
+  { id:'reach1m',  name:{ru:'Достичь 1.000.000 кликов', en:'Reach 1M clicks'}, points:20, icon:'💎' }
+];
+
+const DAILY_TASKS_MOON = [
+  { id:'click2000', name:{ru:'Кликнуть 2000 раз', en:'Click 2000 times'}, points:30, icon:'👆', cat:'hard' },
+  { id:'click1000', name:{ru:'Кликнуть 1000 раз', en:'Click 1000 times'}, points:20, icon:'👆', cat:'hard' },
+  { id:'click500',  name:{ru:'Кликнуть 500 раз', en:'Click 500 times'}, points:10, icon:'👆', cat:'easy' },
+  { id:'click250',  name:{ru:'Кликнуть 250 раз', en:'Click 250 times'}, points:5, icon:'👆', cat:'easy' },
+  { id:'reach10k',  name:{ru:'Набрать 10 тыс кликов', en:'Reach 10K clicks'}, points:5, icon:'💰', cat:'easy' },
+  { id:'reach100k', name:{ru:'Набрать 100 тыс кликов', en:'Reach 100K clicks'}, points:10, icon:'💰', cat:'easy' },
+  { id:'reach1m',   name:{ru:'Набрать 1 млн кликов', en:'Reach 1M clicks'}, points:10, icon:'💰', cat:'hard' },
+  { id:'reach100m', name:{ru:'Набрать 100 млн кликов', en:'Reach 100M clicks'}, points:30, icon:'💰', cat:'hard' },
+  { id:'play5',     name:{ru:'Просидеть в игре 5 минут', en:'Play 5 minutes'}, points:5, icon:'⏱', cat:'easy' },
+  { id:'play20',    name:{ru:'Просидеть в игре 20 минут', en:'Play 20 minutes'}, points:10, icon:'⏱', cat:'hard' },
+  { id:'play30',    name:{ru:'Просидеть в игре 30 минут', en:'Play 30 minutes'}, points:15, icon:'⏱', cat:'hard' },
+  { id:'play40',    name:{ru:'Просидеть в игре 40 минут', en:'Play 40 minutes'}, points:20, icon:'⏱', cat:'hard' },
+  { id:'play60',    name:{ru:'Просидеть в игре 1 час', en:'Play 1 hour'}, points:30, icon:'⏱', cat:'hard' },
+  { id:'buyMult10', name:{ru:'Купить множитель x10', en:'Buy x10 multiplier'}, points:5, icon:'📈', cat:'easy' },
+  { id:'buyMult50', name:{ru:'Купить множитель x50', en:'Buy x50 multiplier'}, points:10, icon:'📈', cat:'hard' },
+  { id:'buyMult100',name:{ru:'Купить множитель x100', en:'Buy x100 multiplier'}, points:15, icon:'📈', cat:'hard' },
+  { id:'buyMult500',name:{ru:'Купить множитель x500', en:'Buy x500 multiplier'}, points:20, icon:'📈', cat:'hard' },
+  { id:'spend10m',  name:{ru:'Потратить 10 млн кликов', en:'Spend 10M clicks'}, points:10, icon:'🛒', cat:'hard' },
+  { id:'spend100m', name:{ru:'Потратить 100 млн кликов', en:'Spend 100M clicks'}, points:15, icon:'🛒', cat:'hard' },
+  { id:'spend1b',   name:{ru:'Потратить 1 млрд кликов', en:'Spend 1B clicks'}, points:20, icon:'🛒', cat:'hard' },
+  { id:'buySkin',   name:{ru:'Купить скин для кликера', en:'Buy clicker skin'}, points:5, icon:'💠', cat:'easy' },
+  { id:'buyBg',     name:{ru:'Купить фон', en:'Buy background'}, points:5, icon:'🖼️', cat:'easy' },
+  { id:'buyAllSkins', name:{ru:'Купить все скины для кликера', en:'Buy all clicker skins'}, points:15, icon:'💠', cat:'hard' },
+  { id:'buyAllBgs', name:{ru:'Купить все фоны', en:'Buy all backgrounds'}, points:15, icon:'🖼️', cat:'hard' }
+];
+
+const PASS_TIERS_NORMAL = [
+  { points:20,  reward:{type:'clicks', amount:10000}, icon:'💰' },
+  { points:40,  reward:{type:'booster', key:'x10'},   icon:'⚡' },
+  { points:60,  reward:{type:'clicks', amount:25000}, icon:'💰' },
+  { points:80,  reward:{type:'booster', key:'x50'},   icon:'💥' },
+  { points:100, reward:{type:'clicks', amount:50000}, icon:'🌟' }
+];
+const PASS_TIERS_VIP = [
+  { points:20,  reward:{type:'clicks', amount:25000}, icon:'💰' },
+  { points:40,  reward:{type:'booster', key:'x50'},   icon:'💥' },
+  { points:60,  reward:{type:'clicks', amount:75000}, icon:'💰' },
+  { points:80,  reward:{type:'booster', key:'x100'},  icon:'🌟' },
+  { points:100, reward:{type:'clicks', amount:200000, extraBooster:'x500'}, icon:'☄️' }
+];
+
+const SESSION_KEY = 'atmo-clicker-session';
+const ACCOUNTS_KEY = 'atmo-clicker-accounts';
+const GUEST_SAVE_KEY = 'atmo-clicker-guest';
+const ACC_PREFIX = 'atmo-clicker-acc-';
+
+let session = null;
+let pendingLang = 'ru';
+let savedVersionOnLoad = GAME_VERSION;
+
+function defaultState(){
+  return {
+    version: GAME_VERSION,
+    world: 'earth',
+    worldSaves: {
+      earth: { 
+        clicks: 0, multLevel: 0, customMult: 0, ownedBg: ['aurora'], ownedBtn: ['neon'], bg: 'aurora', btn: 'neon',
+        rebirthLevel: 0, activeBooster: null, autoUntil: 0,
+        dailyTasks: [], lastDailyReset: 0, passPoints: 0, passClaimedNormal: [], passClaimedVIP: [],
+        dailyStats: { totalClicksAtStart: 0, boostersUsed: 0, multipliersBought: 0, playtimeSec: 0, spentClicks: 0, boughtSkin: false, boughtBg: false }
+      },
+      moon:  { 
+        clicks: 0, multLevel: 0, customMult: 0, ownedBg: ['moonAurora'], ownedBtn: ['moonNeon'], bg: 'moonAurora', btn: 'moonNeon',
+        rebirthLevel: 0, activeBooster: null, autoUntil: 0,
+        dailyTasks: [], lastDailyReset: 0, passPoints: 0, passClaimedNormal: [], passClaimedVIP: [],
+        dailyStats: { totalClicksAtStart: 0, boostersUsed: 0, multipliersBought: 0, playtimeSec: 0, spentClicks: 0, boughtSkin: false, boughtBg: false }
+      }
+    },
+    clicks: 0, multLevel: 0, customMult: 0,
+    bg: 'aurora', btn: 'neon',
+    ownedBg: ['aurora'], ownedBtn: ['neon'],
+    lang: 'ru', quality: 'medium', devMode: false,
+    freeMode: false,
+    rgbButton: false, rgbBg: false,
+    devPanelScale: 100,
+    activeBooster: null, boosterCooldowns: {}, boosterDiscount: 0,
+    usedPromos: [],
+    rebirthLevel: 0, totalClicksEver: 0,
+    energy: 0, energySessionStart: Date.now(), energyClaims: [],
+    autoUntil: 0,
+    passPoints: 0, passClaimedNormal: [], passClaimedVIP: [],
+    hasVIP: false, lastDailyReset: 0,
+    dailyStats: { totalClicksAtStart: 0, boostersUsed: 0, multipliersBought: 0, playtimeSec: 0, spentClicks: 0, boughtSkin: false, boughtBg: false },
+    dailyClaimed: [],
+    currentDailyTasks: [],
+    uiScale: 100,
+    orientation: 'default',
+    deviceMode: 'auto',
+    effectClick: true, effectDepth: true, effectAnim: true
+  };
+}
+let state = defaultState();
+let saveTimer = null;
+
+function isVersionOlder(saved, current){
+  if(!saved) return true;
+  const ps = String(saved).split('.').map(Number);
+  const pc = String(current).split('.').map(Number);
+  const len = Math.max(ps.length, pc.length);
+  for(let i = 0; i < len; i++){
+    const a = ps[i] || 0, b = pc[i] || 0;
+    if(a < b) return true;
+    if(a > b) return false;
+  }
+  return false;
+}
+
+function hashPass(p){
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for(let i = 0; i < p.length; i++){
+    const ch = p.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909);
+  return (h2>>>0).toString(16).padStart(8,'0') + (h1>>>0).toString(16).padStart(8,'0');
+}
+function getAccounts(){ try{ return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '[]'); }catch(e){ return []; } }
+function saveAccounts(a){ try{ localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(a)); }catch(e){} }
+function findAccount(id){ return getAccounts().find(a => a.idLower === id); }
+function saveSession(){ try{ localStorage.setItem(SESSION_KEY, JSON.stringify(session)); }catch(e){} }
+function loadSession(){ try{ const r = localStorage.getItem(SESSION_KEY); return r ? JSON.parse(r) : null; }catch(e){ return null; } }
+function clearSession(){ try{ localStorage.removeItem(SESSION_KEY); }catch(e){} }
+function getSaveKey(){ if(!session) return null; return session.type === 'guest' ? GUEST_SAVE_KEY : (ACC_PREFIX + session.idLower); }
+
+function sanitizeState(){
+  if(!state.worldSaves) {
+    state.worldSaves = defaultState().worldSaves;
+  }
+  if(!state.world) state.world = 'earth';
+  
+  if(!Array.isArray(state.usedPromos)) state.usedPromos = [];
+  if(typeof state.devPanelScale !== 'number' || state.devPanelScale < 50 || state.devPanelScale > 150) state.devPanelScale = 100;
+  if(!state.boosterCooldowns || typeof state.boosterCooldowns !== 'object') state.boosterCooldowns = {};
+  if(state.activeBooster && Date.now() >= state.activeBooster.endsAt) state.activeBooster = null;
+  if(!state.devMode) state.freeMode = false;
+  if(typeof state.boosterDiscount !== 'number') state.boosterDiscount = 0;
+  if(!state.version) state.version = null;
+  if(typeof state.rebirthLevel !== 'number' || state.rebirthLevel < 0 || state.rebirthLevel > MAX_REBIRTH_LEVEL) state.rebirthLevel = 0;
+  if(typeof state.totalClicksEver !== 'number') state.totalClicksEver = state.clicks;
+  if(typeof state.energy !== 'number' || state.energy < 0) state.energy = 0;
+  if(typeof state.energySessionStart !== 'number') state.energySessionStart = Date.now();
+  if(!Array.isArray(state.energyClaims)) state.energyClaims = [];
+  if(typeof state.autoUntil !== 'number') state.autoUntil = 0;
+  if(typeof state.passPoints !== 'number' || state.passPoints < 0) state.passPoints = 0;
+  if(!Array.isArray(state.passClaimedNormal)) state.passClaimedNormal = [];
+  if(!Array.isArray(state.passClaimedVIP)) state.passClaimedVIP = [];
+  if(typeof state.hasVIP !== 'boolean') state.hasVIP = false;
+  if(typeof state.lastDailyReset !== 'number') state.lastDailyReset = 0;
+  if(!state.dailyStats || typeof state.dailyStats !== 'object') state.dailyStats = defaultState().dailyStats;
+  if(!Array.isArray(state.dailyClaimed)) state.dailyClaimed = [];
+  if(!Array.isArray(state.currentDailyTasks)) state.currentDailyTasks = [];
+  if(typeof state.uiScale !== 'number' || state.uiScale < 60 || state.uiScale > 200) state.uiScale = 100;
+  if(!['default','portrait','landscape'].includes(state.orientation)) state.orientation = 'default';
+  if(!['auto','phone','tablet','pc169','pc43','multi'].includes(state.deviceMode)) state.deviceMode = 'auto';
+  if(typeof state.effectClick !== 'boolean') state.effectClick = true;
+  if(typeof state.effectDepth !== 'boolean') state.effectDepth = true;
+  if(typeof state.effectAnim !== 'boolean') state.effectAnim = true;
+  if(!['ultraLow','low','medium','high'].includes(state.quality)) state.quality = 'medium';
+}
+
+function loadGameState(){
+  if(!session) return;
+  savedVersionOnLoad = GAME_VERSION;
+  state = defaultState();
+  const key = getSaveKey();
+  let rawData = null;
+  try{ rawData = key ? localStorage.getItem(key) : null; }catch(e){}
+  if(!rawData && session.type === 'guest'){
+    try{ rawData = localStorage.getItem('atmo-clicker-v2') || localStorage.getItem('atmo-clicker-v1'); }catch(e){}
+  }
+  if(rawData){
+    try{
+      const d = JSON.parse(rawData);
+      savedVersionOnLoad = d.version || null;
+      state = Object.assign(defaultState(), d);
+    }catch(e){}
+  }
+  sanitizeState();
+  checkDailyReset();
+}
+function save(){
+  if(!session) return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{
+    const key = getSaveKey();
+    if(!key) return;
+    // Sync current active world properties before saving
+    if(state.worldSaves && state.world) {
+      state.worldSaves[state.world] = {
+        clicks: state.clicks,
+        multLevel: state.multLevel,
+        customMult: state.customMult,
+        ownedBg: [...state.ownedBg],
+        ownedBtn: [...state.ownedBtn],
+        bg: state.bg,
+        btn: state.btn,
+        rebirthLevel: state.rebirthLevel,
+        activeBooster: state.activeBooster,
+        autoUntil: state.autoUntil,
+        dailyTasks: state.currentDailyTasks,
+        lastDailyReset: state.lastDailyReset,
+        passPoints: state.passPoints,
+        passClaimedNormal: [...state.passClaimedNormal],
+        passClaimedVIP: [...state.passClaimedVIP],
+        dailyStats: {...state.dailyStats}
+      };
+    }
+    try{ localStorage.setItem(key, JSON.stringify(state)); }catch(e){}
+  }, 250);
+}
+
+/* ================== SWITCH WORLD ================== */
+function switchWorld(worldId) {
+  if(!state.worldSaves) state.worldSaves = {};
+  if(state.world === worldId) {
+    document.getElementById('worldsModal').classList.remove('open');
+    return;
+  }
+  
+  // Save current
+  state.worldSaves[state.world] = {
+    clicks: state.clicks, multLevel: state.multLevel, customMult: state.customMult,
+    ownedBg: [...state.ownedBg], ownedBtn: [...state.ownedBtn], bg: state.bg, btn: state.btn,
+    rebirthLevel: state.rebirthLevel, activeBooster: state.activeBooster, autoUntil: state.autoUntil,
+    dailyTasks: state.currentDailyTasks, lastDailyReset: state.lastDailyReset, passPoints: state.passPoints,
+    passClaimedNormal: [...state.passClaimedNormal], passClaimedVIP: [...state.passClaimedVIP],
+    dailyStats: {...state.dailyStats}
+  };
+  
+  // Load new
+  state.world = worldId;
+  const newData = state.worldSaves[worldId] || defaultState().worldSaves[worldId];
+  
+  state.clicks = newData.clicks;
+  state.multLevel = newData.multLevel;
+  state.customMult = newData.customMult;
+  state.ownedBg = [...newData.ownedBg];
+  state.ownedBtn = [...newData.ownedBtn];
+  state.bg = newData.bg;
+  state.btn = newData.btn;
+  state.rebirthLevel = newData.rebirthLevel || 0;
+  state.activeBooster = newData.activeBooster || null;
+  state.autoUntil = newData.autoUntil || 0;
+  state.currentDailyTasks = newData.dailyTasks || [];
+  state.lastDailyReset = newData.lastDailyReset || 0;
+  state.passPoints = newData.passPoints || 0;
+  state.passClaimedNormal = newData.passClaimedNormal || [];
+  state.passClaimedVIP = newData.passClaimedVIP || [];
+  state.dailyStats = newData.dailyStats || defaultState().worldSaves[worldId].dailyStats;
+  
+  applySkins();
+  updateHUD(true);
+  renderShop();
+  updateWorldUI();
+  document.getElementById('worldsModal').classList.remove('open');
+  checkDailyReset();
+  save();
+}
+
+/* ================== ХЕЛПЕРЫ ================== */
+const $score = document.getElementById('score');
+const $mult  = document.getElementById('mult');
+const $btn   = document.getElementById('clickBtn');
+const $shop  = document.getElementById('shop');
+const $body  = document.getElementById('shopBody');
+const $shopToggle = document.getElementById('shopToggle');
+
+function getWorldConfig(){ return WORLDS[state.world] || WORLDS.earth; }
+function t(key){ return (I18N[state.lang] || I18N.ru)[key] || key; }
+function getMultBase(){ return Math.pow(getWorldConfig().multBase, state.multLevel); }
+function getMult(){ return state.customMult > 0 ? state.customMult : getMultBase(); }
+function getMultPrice(){ return Math.floor(getWorldConfig().priceMult * 20 * Math.pow(3, state.multLevel)); }
+function isBoosterActive(){ return !!(state.activeBooster && Date.now() < state.activeBooster.endsAt); }
+function getBoosterMult(){
+  if (!isBoosterActive()) return 1;
+  if (state.activeBooster.key === 'custom') return state.activeBooster.mult || 1;
+  const bs = getBoosters();
+  return bs[state.activeBooster.key]?.mult || 1;
+}
+function getRebirthMult(){ return state.world === 'earth' ? Math.pow(2, state.rebirthLevel) : 1; }
+function getClickGain(){ return getWorldConfig().baseClick * getMult() * getBoosterMult() * getRebirthMult(); }
+function getBoosterPriceBoostMult(key){
+  if(key === 'x10') return 1;
+  if(state.clicks <= PRICE_BOOST_THRESHOLD) return 1;
+  return getBoosters()[key]?.highPriceMult || 1;
+}
+function getBoosterPrice(key){
+  const b = getBoosters()[key];
+  if(!b) return 0;
+  let p = b.price;
+  p *= getBoosterPriceBoostMult(key);
+  if(state.boosterDiscount > 0) p = p * (1 - state.boosterDiscount);
+  return Math.floor(p);
+}
+function fmt(n){
+  n = Math.floor(n);
+  if(n < 1000) return String(n);
+  const u = ['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
+  let v = n, i = -1;
+  while(v >= 1000 && i < u.length - 1){ v /= 1000; i++; }
+  return (v < 10 ? v.toFixed(1) : Math.floor(v)) + u[i];
+}
+function fmtMult(n){
+  if(!isFinite(n)) return '∞';
+  if(Number.isInteger(n)) return fmt(n);
+  if(n >= 1000) return fmt(Math.floor(n));
+  return (Math.round(n * 100) / 100).toString();
+}
+function formatTime(sec){
+  sec = Math.max(0, Math.ceil(sec));
+  if(sec < 60) return sec + 's';
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m + ':' + String(s).padStart(2, '0');
+}
+function formatMMSS(sec){
+  sec = Math.max(0, Math.floor(sec));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m + ':' + String(s).padStart(2, '0');
+}
+function nameOf(obj){ return obj.name[state.lang] || obj.name.ru; }
+
+function updateHUD(pop){
+  $score.textContent = fmt(state.clicks);
+  $mult.textContent  = '×' + fmtMult(getClickGain());
+  const cfg = getWorldConfig();
+  document.getElementById('hudCurrencyLabel').textContent = cfg.currency[state.lang] || cfg.currency.ru;
+  if(pop){
+    $score.classList.remove('pop');
+    void $score.offsetWidth;
+    $score.classList.add('pop');
+  }
+}
+function addClicks(amount){
+  state.clicks += amount;
+  state.totalClicksEver += amount;
+  updateHUD(true);
+  refreshAffordability();
+  save();
+}
+
+function checkDailyReset(){
+  const now = Date.now();
+  const cycle = 12 * 60 * 60 * 1000; // 12 hours
+  if(!state.lastDailyReset || now - state.lastDailyReset > cycle){
+    state.lastDailyReset = now;
+    state.dailyStats = { totalClicksAtStart: state.totalClicksEver, boostersUsed: 0, multipliersBought: 0, playtimeSec: 0, spentClicks: 0, boughtSkin: false, boughtBg: false };
+    state.dailyClaimed = [];
+    
+    if(state.world === 'moon') {
+      // Pick 3 random easy + 1 random hard
+      const easy = DAILY_TASKS_MOON.filter(t => t.cat === 'easy');
+      const hard = DAILY_TASKS_MOON.filter(t => t.cat === 'hard');
+      
+      const shuffledEasy = easy.sort(() => 0.5 - Math.random());
+      const shuffledHard = hard.sort(() => 0.5 - Math.random());
+      
+      state.currentDailyTasks = [
+        shuffledEasy[0]?.id,
+        shuffledEasy[1]?.id,
+        shuffledEasy[2]?.id,
+        shuffledHard[0]?.id
+      ].filter(Boolean);
+    } else {
+      state.currentDailyTasks = DAILY_TASKS_EARTH.map(t => t.id);
+    }
+  }
+  save();
+}
+
+/* ================== UI SCALE ================== */
+function applyUiScale(){
+  const s = state.uiScale / 100;
+  document.documentElement.style.setProperty('--ui-scale', s);
+  const soft = 1 + (state.uiScale - 100) * 0.4 / 100;
+  document.documentElement.style.setProperty('--ui-scale-soft', soft);
+  const lbl = document.getElementById('uiScaleLabel');
+  if(lbl) lbl.textContent = state.uiScale + '%';
+  const rng = document.getElementById('uiScaleRange');
+  if(rng && Number(rng.value) !== state.uiScale) rng.value = state.uiScale;
+}
+
+/* ================== ЭФФЕКТЫ ================== */
+function applyEffects(){
+  document.body.classList.toggle('no-click-fx', !state.effectClick);
+  document.body.classList.toggle('no-depth', !state.effectDepth);
+  document.body.classList.toggle('no-anim', !state.effectAnim);
+  const tc = document.getElementById('toggleClickFx');
+  const td = document.getElementById('toggleDepthFx');
+  const ta = document.getElementById('toggleAnimFx');
+  if(tc) tc.classList.toggle('active', state.effectClick);
+  if(td) td.classList.toggle('active', state.effectDepth);
+  if(ta) ta.classList.toggle('active', state.effectAnim);
+}
+
+/* ================== ORIENTATION ================== */
+async function applyOrientation(){
+  const btnAuto = document.querySelector('[data-orientation="default"]');
+  const btnPort = document.querySelector('[data-orientation="portrait"]');
+  const btnLand = document.querySelector('[data-orientation="landscape"]');
+  const msg = document.getElementById('orientationMsg');
+  if(!btnAuto || !btnPort || !btnLand) return;
+  
+  btnAuto.classList.toggle('active', state.orientation === 'default');
+  btnPort.classList.toggle('active', state.orientation === 'portrait');
+  btnLand.classList.toggle('active', state.orientation === 'landscape');
+
+  const isMobile = /android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent);
+  if(!isMobile){
+    if(msg) msg.textContent = state.lang === 'en' ? 'Orientation lock is for mobile devices' : 'Блокировка ориентации для мобильных устройств';
+    return;
+  }
+  if(msg) msg.textContent = '';
+
+  if(state.orientation !== 'default'){
+    try {
+      if(!document.fullscreenElement){
+        try { await document.documentElement.requestFullscreen(); } catch(e){}
+      }
+      if(screen.orientation && screen.orientation.lock){
+        await screen.orientation.lock(state.orientation);
+        if(msg) msg.textContent = '';
+      } else {
+        if(msg) msg.textContent = state.lang === 'en' ? '⚠ Not supported' : '⚠ Не поддерживается';
+        state.orientation = 'default';
+        save();
+      }
+    } catch(e){
+      if(msg) msg.textContent = state.lang === 'en' ? '⚠ Lock failed (need fullscreen)' : '⚠ Ошибка (нужен полный экран)';
+      state.orientation = 'default';
+      save();
+    }
+  } else {
+    try {
+      if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+      if(document.fullscreenElement){ try { await document.exitFullscreen(); } catch(e){} }
+    } catch(e){}
+    if(msg) msg.textContent = '';
+  }
+}
+
+/* ================== DEVICE MODE ================== */
+function applyDeviceMode(){
+  document.body.classList.remove('dev-phone','dev-tablet','dev-pc169','dev-pc43','dev-multi');
+  document.querySelectorAll('[data-devmode]').forEach(b=>{
+    b.classList.toggle('active', b.dataset.devmode === state.deviceMode);
+  });
+
+  if(state.deviceMode === 'phone') document.body.classList.add('dev-phone');
+  else if(state.deviceMode === 'tablet') document.body.classList.add('dev-tablet');
+  else if(state.deviceMode === 'pc169') document.body.classList.add('dev-pc169');
+  else if(state.deviceMode === 'pc43') document.body.classList.add('dev-pc43');
+  else if(state.deviceMode === 'multi') document.body.classList.add('dev-multi');
+}
+
+/* ================== ЛОКАЛИЗАЦИЯ ================== */
+function translateUI(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{ el.placeholder = t(el.dataset.i18nPlaceholder); });
+  updateShopToggleText();
+  renderShop();
+  document.querySelectorAll('[data-lang]').forEach(b=>{ b.classList.toggle('active', b.dataset.lang === state.lang); });
+  document.querySelectorAll('[data-quality]').forEach(b=>{ b.classList.toggle('active', b.dataset.quality === state.quality); });
+  const vd = document.getElementById('versionDisplay');
+  if(vd) vd.innerHTML = `v${GAME_VERSION} <br><a href="https://t.me/Nerixgame" target="_blank" style="font-size:11px;font-weight:normal;">t.me/Nerixgame</a>`;
+  refreshDevPanel();
+  updateAccountDisplay();
+  updateAutoUI();
+  renderEnergyUI();
+  renderPassUI();
+  applyUiScale();
+  applyOrientation();
+  applyDeviceMode();
+  applyEffects();
+  updateWorldUI();
+}
+function updateShopToggleText(){
+  $shopToggle.textContent = $shop.classList.contains('open') ? t('shopClose') : t('shopOpen');
+}
+
+function updateWorldUI() {
+  const isEarth = state.world === 'earth';
+  document.getElementById('worldEarth').classList.toggle('active', isEarth);
+  document.getElementById('worldEarth').querySelector('.w-status').textContent = isEarth ? 'Активен' : '';
+  document.getElementById('worldEarth').querySelector('.w-status').style.display = isEarth ? 'block' : 'none';
+  
+  const isMoon = state.world === 'moon';
+  document.getElementById('worldMoon').classList.toggle('active', isMoon);
+  document.getElementById('worldMoon').querySelector('.w-status').textContent = isMoon ? 'Активен' : 'Доступно';
+}
+
+/* ================== СКИНЫ / КАЧЕСТВО ================== */
+function applySkins(){
+  const bg = BG[state.bg] || BG.aurora;
+  const root = document.documentElement.style;
+  root.setProperty('--c1', bg.c[0]); root.setProperty('--c2', bg.c[1]);
+  root.setProperty('--c3', bg.c[2]); root.setProperty('--c4', bg.c[3]);
+  const b = BTN[state.btn] || BTN.neon;
+  root.setProperty('--btn-bg', b.bg); root.setProperty('--btn-glow', b.glow);
+}
+function applyQuality(){
+  document.body.classList.remove('quality-ultraLow','quality-low','quality-medium','quality-high');
+  document.body.classList.add('quality-' + state.quality);
+  generateStars();
+}
+function generateStars(){
+  const wrap = document.getElementById('stars');
+  if(!wrap) return;
+  wrap.innerHTML = '';
+  const base = state.quality === 'ultraLow' ? 0 : state.quality === 'low' ? 0 : state.quality === 'high' ? 300 : 150;
+  if(base === 0) return;
+  const frag = document.createDocumentFragment();
+  for(let i = 0; i < base; i++){
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = (Math.random() * 2.2 + 0.6).toFixed(2);
+    s.style.width = size + 'px'; s.style.height = size + 'px';
+    s.style.left = (Math.random() * 100).toFixed(2) + '%';
+    s.style.top  = (Math.random() * 100).toFixed(2) + '%';
+    s.style.animationDelay = (Math.random() * 6).toFixed(2) + 's';
+    s.style.animationDuration = (2.2 + Math.random() * 4).toFixed(2) + 's';
+    frag.appendChild(s);
+  }
+  wrap.appendChild(frag);
+}
+function applyRgbButton(){ $btn.classList.toggle('rgb', !!state.rgbButton); }
+function applyRgbBg(){ document.body.classList.toggle('rgb-bg', !!state.rgbBg); }
+function applyDevPanelScale(){
+  const modal = document.querySelector('#devModal .modal');
+  if(modal) modal.style.scale = String(state.devPanelScale / 100);
+}
+
+/* ================== ЭФФЕКТЫ КЛИКА ================== */
+function spawnFloater(x, y, text){
+  if (!state.effectClick || state.quality === 'ultraLow') return;
+  const el = document.createElement('div');
+  el.className = 'floater';
+  el.textContent = text;
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  el.style.setProperty('--dx', (Math.random() * 70 - 35).toFixed(1) + 'px');
+  document.body.appendChild(el);
+  el.addEventListener('animationend', () => el.remove());
+}
+function spawnParticles(x, y){
+  if (!state.effectClick || state.quality === 'ultraLow' || state.quality === 'low') return;
+  const base = state.quality === 'high' ? 8 : 5;
+  let count = base;
+  for(let i = 0; i < count; i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = x + 'px'; p.style.top = y + 'px';
+    const angle = Math.random() * Math.PI * 2;
+    const dist  = 60 + Math.random() * 90;
+    p.style.setProperty('--px', (Math.cos(angle) * dist).toFixed(1) + 'px');
+    p.style.setProperty('--py', (Math.sin(angle) * dist).toFixed(1) + 'px');
+    document.body.appendChild(p);
+    p.addEventListener('animationend', () => p.remove());
+  }
+}
+
+/* ================== КЛИК ================== */
+function doClick(ev){
+  if(!session) return;
+  const gain = getClickGain();
+  state.clicks += gain;
+  state.totalClicksEver += gain;
+  let x, y;
+  if(ev && ev.clientX){ x = ev.clientX; y = ev.clientY; }
+  else { const r = $btn.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
+  spawnFloater(x, y, '+' + fmtMult(gain));
+  spawnParticles(x, y);
+  updateHUD(true);
+  refreshAffordability();
+  save();
+}
+
+/* ================== БУСТЕРЫ ================== */
+function tryActivateBooster(key){
+  const booster = getBoosters()[key];
+  if(!booster) return;
+  const now = Date.now();
+  if(state.activeBooster && now < state.activeBooster.endsAt) return;
+  if(state.boosterCooldowns[key] && (now - state.boosterCooldowns[key]) < booster.cooldown * 1000) return;
+  const price = getBoosterPrice(key);
+  if(!state.freeMode){
+    if(state.clicks < price) return;
+    state.clicks -= price;
+    state.dailyStats.spentClicks = (state.dailyStats.spentClicks || 0) + price;
+    if(state.boosterDiscount > 0) state.boosterDiscount = 0;
+  }
+  state.activeBooster = { key, endsAt: now + booster.duration * 1000 };
+  state.boosterCooldowns[key] = now;
+  state.dailyStats.boostersUsed = (state.dailyStats.boostersUsed || 0) + 1;
+  updateHUD(true);
+  updateBoosterUI();
+  renderShop();
+  save();
+}
+
+/* ================== ПЕРЕРОЖДЕНИЕ ================== */
+function tryRebirth(){
+  if(state.world !== 'earth') return;
+  if(state.rebirthLevel >= MAX_REBIRTH_LEVEL) return;
+  const cost = REBIRTH_COSTS[state.rebirthLevel] * getWorldConfig().priceMult;
+  if(state.clicks < cost) return;
+  if(!confirm(t('rebirthConfirm') + ' ' + fmt(cost) + '?')) return;
+  state.clicks = 0;
+  state.rebirthLevel++;
+  state.activeBooster = null;
+  state.bg = 'aurora';
+  state.btn = 'neon';
+  state.ownedBg = ['aurora']; state.ownedBtn = ['neon'];
+  applySkins();
+  updateHUD(true);
+  renderShop();
+  save();
+}
+
+/* ================== МАГАЗИН ================== */
+function renderShop(){
+  if(!session) return;
+  let h = '';
+
+  if (state.world === 'earth') {
+    h += `<div class="section">🌟 ${t('rebirth')}</div>`;
+    const canRebirthMax = state.rebirthLevel >= MAX_REBIRTH_LEVEL;
+    const rebirthCost = canRebirthMax ? Infinity : REBIRTH_COSTS[state.rebirthLevel] * getWorldConfig().priceMult;
+    const rebirthMultNow = getRebirthMult();
+    const canRebirth = !canRebirthMax && state.clicks >= rebirthCost;
+    h += `
+      <div class="card rebirth-card">
+        <div class="icon">🌟</div>
+        <div class="info">
+          <div class="name">${t('rebirthLevel')} ${state.rebirthLevel}/${MAX_REBIRTH_LEVEL} · ×${rebirthMultNow}</div>
+          <div class="desc">${canRebirthMax ? '✨ ' + t('rebirthMax') : (t('currently') + ' ' + fmt(state.clicks) + ' / ' + fmt(rebirthCost))}</div>
+        </div>
+        ${canRebirthMax
+          ? `<button class="buy owned" disabled>MAX</button>`
+          : `<button class="buy ${canRebirth?'gold':''}" data-action="rebirth" ${canRebirth?'':'disabled'}>${fmt(rebirthCost)}</button>`}
+      </div>`;
+  }
+
+  const mp = getMultPrice();
+  const curBase = getMultBase();
+  h += `<div class="section">${t('upgrade')}</div>
+    <div class="card">
+      <div class="icon">⚡</div>
+      <div class="info">
+        <div class="name">${t('multUpgrade')}</div>
+        <div class="desc">${t('currently')} ×${fmtMult(curBase)} · ${t('willBe')} ×${fmtMult(curBase * getWorldConfig().multBase)}</div>
+      </div>
+      <button class="buy ${state.freeMode?'free':''}" data-action="mult" data-price="${mp}">${state.freeMode ? t('free') : fmt(mp)}</button>
+    </div>`;
+
+  h += `<div class="section">${t('boosters')}</div>`;
+  const now = Date.now();
+  const anyActive = state.activeBooster && now < state.activeBooster.endsAt;
+  const overThreshold = state.clicks > PRICE_BOOST_THRESHOLD * getWorldConfig().priceMult;
+  
+  for(const [key, item] of Object.entries(getBoosters())){
+    const isActive = anyActive && state.activeBooster.key === key;
+    const isCooldown = state.boosterCooldowns[key] && (now - state.boosterCooldowns[key]) < item.cooldown * 1000;
+    const basePrice = item.price * getWorldConfig().priceMult;
+    const boostMult = getBoosterPriceBoostMult(key);
+    let finalPrice = basePrice * boostMult;
+    if(state.boosterDiscount > 0) finalPrice *= (1 - state.boosterDiscount);
+    finalPrice = Math.floor(finalPrice);
+
+    const dBadge = state.boosterDiscount > 0 && !state.freeMode ? ' <span style="color:#fbbf24;font-size:10.5px;font-weight:800;padding:1px 6px;background:rgba(251,191,36,.2);border-radius:4px;margin-left:4px">-25%</span>' : '';
+    const pBadge = (overThreshold && boostMult > 1) ? ' <span style="color:#f87171;font-size:10.5px;font-weight:800;padding:1px 6px;background:rgba(248,113,113,.2);border-radius:4px;margin-left:4px">🔥 ×' + boostMult + '</span>' : '';
+    
+    let right;
+    if(isActive){ right = `<button class="buy owned" disabled>${Math.ceil((state.activeBooster.endsAt - now)/1000)}s</button>`; }
+    else if(isCooldown){ const rem = Math.ceil((item.cooldown * 1000 - (now - state.boosterCooldowns[key])) / 1000); right = `<button class="buy" disabled>${formatTime(rem)}</button>`; }
+    else if(anyActive){ right = `<button class="buy" disabled>${state.freeMode ? t('free') : fmt(finalPrice)}</button>`; }
+    else { right = `<button class="buy ${item.special?'special':''} ${state.freeMode?'free':''}" data-buybooster="${key}" data-price="${finalPrice}">${state.freeMode ? t('free') : fmt(finalPrice)}</button>`; }
+    
+    h += `
+      <div class="card ${item.special?'special-card':''}">
+        <div class="icon">${item.icon}</div>
+        <div class="info">
+          <div class="name">${nameOf(item)}${dBadge}${pBadge}</div>
+          <div class="desc">${item.desc[state.lang] || item.desc.ru}</div>
+        </div>
+        ${right}
+      </div>`;
+  }
+
+  if (anyActive && state.activeBooster.key === 'custom') {
+    const rem = Math.ceil((state.activeBooster.endsAt - now) / 1000);
+    h += `
+      <div class="card special-card" style="border-color:rgba(255,255,255,0.4);">
+        <div class="icon">🛠️</div>
+        <div class="info">
+          <div class="name">Кастомный бустер</div>
+          <div class="desc">×${state.activeBooster.mult} кликов</div>
+        </div>
+        <button class="buy owned" disabled>${rem}s</button>
+      </div>`;
+  }
+
+  h += `<div class="section">${t('backgrounds')}</div>`;
+  for(const [key, item] of Object.entries(BG)){
+    if(item.secret && !state.ownedBg.includes(key)) continue;
+    if(item.world && item.world !== state.world) continue; // Filter by world
+    
+    const owned  = state.ownedBg.includes(key);
+    const active = state.bg === key;
+    const finalPrice = item.price * getWorldConfig().priceMult;
+    
+    let right;
+    if(active){ right = `<button class="buy owned" disabled>${t('active')}</button>`; }
+    else if(owned){ right = `<button class="buy select" data-setbg="${key}">${t('select')}</button>`; }
+    else { const pl = state.freeMode ? t('free') : fmt(finalPrice); right = `<button class="buy ${state.freeMode?'free':''}" data-buybg="${key}" data-price="${finalPrice}">${pl}</button>`; }
+    h += `
+      <div class="card">
+        <div class="icon">${item.icon}</div>
+        <div class="info">
+          <div class="name">${nameOf(item)}</div>
+          <div class="desc">${owned ? t('bought') : t('newLookBg')}</div>
+        </div>
+        ${right}
+      </div>`;
+  }
+
+  h += `<div class="section">${t('buttons')}</div>`;
+  for(const [key, item] of Object.entries(BTN)){
+    if(item.secret && !state.ownedBtn.includes(key)) continue;
+    if(item.world && item.world !== state.world) continue; // Filter by world
+    
+    const owned  = state.ownedBtn.includes(key);
+    const active = state.btn === key;
+    const finalPrice = item.price * getWorldConfig().priceMult;
+    
+    let right;
+    if(active){ right = `<button class="buy owned" disabled>${t('activeF')}</button>`; }
+    else if(owned){ right = `<button class="buy select" data-setbtn="${key}">${t('select')}</button>`; }
+    else { const pl = state.freeMode ? t('free') : fmt(finalPrice); right = `<button class="buy ${state.freeMode?'free':''}" data-buybtn="${key}" data-price="${finalPrice}">${pl}</button>`; }
+    h += `
+      <div class="card">
+        <div class="icon">${item.icon}</div>
+        <div class="info">
+          <div class="name">${nameOf(item)}</div>
+          <div class="desc">${owned ? t('bought') : t('newLookBtn')}</div>
+        </div>
+        ${right}
+      </div>`;
+  }
+  $body.innerHTML = h;
+  refreshAffordability();
+}
+function refreshAffordability(){
+  if(!$body) return;
+  $body.querySelectorAll('button[data-price]').forEach(btn=>{
+    if(btn.dataset.buybooster) return;
+    const price = Number(btn.dataset.price);
+    btn.disabled = !state.freeMode && state.clicks < price;
+  });
+}
+
+$body.addEventListener('click', e=>{
+  const btn = e.target.closest('button');
+  if(!btn || btn.disabled) return;
+  const pay = (price)=>{
+    if(state.freeMode) return true;
+    if(state.clicks >= price){ 
+      state.clicks -= price; 
+      state.dailyStats.spentClicks = (state.dailyStats.spentClicks || 0) + price;
+      return true; 
+    }
+    return false;
+  };
+  if(btn.dataset.action === 'rebirth'){ tryRebirth(); return; }
+  if(btn.dataset.buybooster){ tryActivateBooster(btn.dataset.buybooster); return; }
+  if(btn.dataset.action === 'mult'){
+    if(pay(getMultPrice())){
+      state.multLevel++;
+      state.dailyStats.multipliersBought = (state.dailyStats.multipliersBought || 0) + 1;
+      updateHUD(true); renderShop(); save();
+    }
+    return;
+  }
+  if(btn.dataset.buybg){
+    const key = btn.dataset.buybg;
+    if(pay(Number(btn.dataset.price)) && !state.ownedBg.includes(key)){
+      state.ownedBg.push(key); state.bg = key;
+      state.dailyStats.boughtBg = true;
+      applySkins(); updateHUD(true); renderShop(); save();
+    }
+    return;
+  }
+  if(btn.dataset.setbg){ state.bg = btn.dataset.setbg; applySkins(); renderShop(); save(); return; }
+  if(btn.dataset.buybtn){
+    const key = btn.dataset.buybtn;
+    if(pay(Number(btn.dataset.price)) && !state.ownedBtn.includes(key)){
+      state.ownedBtn.push(key); state.btn = key;
+      state.dailyStats.boughtSkin = true;
+      applySkins(); updateHUD(true); renderShop(); save();
+    }
+    return;
+  }
+  if(btn.dataset.setbtn){ state.btn = btn.dataset.setbtn; applySkins(); renderShop(); save(); return; }
+});
+
+/* ================== БУСТЕР UI ================== */
+function updateBoosterUI(){
+  if(!session) return;
+  const now = Date.now();
+  const badge = document.getElementById('boosterBadge');
+  if(state.activeBooster && now < state.activeBooster.endsAt){
+    const bs = getBoosters();
+    const b = state.activeBooster.key === 'custom' ? state.activeBooster : bs[state.activeBooster.key];
+    const remaining = Math.ceil((state.activeBooster.endsAt - now) / 1000);
+    badge.style.display = 'flex';
+    document.getElementById('boosterBadgeIcon').textContent = b.icon || '⚡';
+    document.getElementById('boosterBadgeMult').textContent = '×' + (b.mult || 1);
+    document.getElementById('boosterBadgeTime').textContent = remaining + 's';
+  } else {
+    badge.style.display = 'none';
+    if(state.activeBooster){ state.activeBooster = null; updateHUD(); save(); }
+  }
+  const autoBadge = document.getElementById('autoBadge');
+  if(state.autoUntil && now < state.autoUntil){
+    autoBadge.style.display = 'flex';
+    document.getElementById('autoBadgeTime').textContent = formatMMSS(Math.ceil((state.autoUntil - now) / 1000));
+  } else {
+    autoBadge.style.display = 'none';
+  }
+  if($shop.classList.contains('open')){
+    Object.keys(getBoosters()).forEach(key=>{
+      const btn = $body.querySelector(`button[data-buybooster="${key}"]`);
+      if(!btn) return;
+      const item = getBoosters()[key];
+      const isActive = state.activeBooster && state.activeBooster.key === key && now < state.activeBooster.endsAt;
+      const isCooldown = state.boosterCooldowns[key] && (now - state.boosterCooldowns[key]) < item.cooldown * 1000;
+      const anyActive = state.activeBooster && now < state.activeBooster.endsAt;
+      
+      const basePrice = item.price * getWorldConfig().priceMult;
+      const boostMult = getBoosterPriceBoostMult(key);
+      let finalPrice = basePrice * boostMult;
+      if(state.boosterDiscount > 0) finalPrice *= (1 - state.boosterDiscount);
+      finalPrice = Math.floor(finalPrice);
+
+      if(isActive){ btn.textContent = Math.ceil((state.activeBooster.endsAt - now) / 1000) + 's'; btn.disabled = true; }
+      else if(isCooldown){ const rem = Math.ceil((item.cooldown * 1000 - (now - state.boosterCooldowns[key])) / 1000); btn.textContent = formatTime(rem); btn.disabled = true; }
+      else if(anyActive){ btn.textContent = state.freeMode ? t('free') : fmt(finalPrice); btn.disabled = true; }
+      else { btn.textContent = state.freeMode ? t('free') : fmt(finalPrice); btn.disabled = !state.freeMode && state.clicks < finalPrice; }
+    });
+  }
+}
+setInterval(updateBoosterUI, 500);
+
+/* ================== SHOP AUTO ================== */
+function startShopAutoclicker(minutes){
+  const ms = minutes * 60 * 1000;
+  state.autoUntil = Math.max(state.autoUntil || 0, Date.now()) + ms;
+  $btn.classList.add('auto-active');
+  save();
+}
+let shopAutoInterval = null;
+function initShopAuto(){
+  if(shopAutoInterval) clearInterval(shopAutoInterval);
+  shopAutoInterval = setInterval(()=>{
+    if(!session) return;
+    if(!state.autoUntil || Date.now() >= state.autoUntil) return;
+    const gain = getClickGain();
+    state.clicks += gain;
+    state.totalClicksEver += gain;
+    if(state.quality !== 'ultraLow' && state.quality !== 'low' && Math.random() < 0.4){
+      const r = $btn.getBoundingClientRect();
+      spawnFloater(r.left + r.width/2, r.top + r.height/2, '+' + fmtMult(gain));
+    }
+  }, AUTO_CLICK_INTERVAL_MS);
+}
+let shopAutoHudTimer = null;
+function initShopAutoHud(){
+  if(shopAutoHudTimer) clearInterval(shopAutoHudTimer);
+  shopAutoHudTimer = setInterval(()=>{
+    if(!session) return;
+    if(!state.autoUntil || Date.now() >= state.autoUntil){
+      if(state.autoUntil && Date.now() >= state.autoUntil){
+        state.autoUntil = 0;
+        if(!autoRunning) $btn.classList.remove('auto-active');
+        save();
+      }
+      return;
+    }
+    updateHUD(false);
+    refreshAffordability();
+  }, 250);
+}
+
+/* ================== ENERGY ================== */
+function getEnergyCycleTimeSec(){ return Math.max(0, (Date.now() - state.energySessionStart) / 1000); }
+function checkEnergySessionCycle(){
+  if(getEnergyCycleTimeSec() >= ENERGY_CYCLE_MS / 1000){
+    state.energySessionStart = Date.now();
+    state.energyClaims = [];
+    save();
+  }
+}
+function claimEnergyMilestone(idx){
+  const m = ENERGY_MILESTONES[idx];
+  if(!m) return;
+  if(state.energyClaims.includes(idx)) return;
+  if(getEnergyCycleTimeSec() < m.min * 60) return;
+  state.energy += m.energy;
+  state.energyClaims.push(idx);
+  renderEnergyUI();
+  save();
+}
+function buyShopAutoclicker(idx){
+  const offer = getShopAutoclickerOffers()[idx];
+  if(!offer) return;
+  if(state.energy < offer.energy) return;
+  state.energy -= offer.energy;
+  startShopAutoclicker(offer.minutes);
+  renderEnergyUI();
+  renderShop();
+  save();
+}
+function renderEnergyUI(){
+  const bal = document.getElementById('energyBalanceValue');
+  if(bal) bal.textContent = fmt(state.energy);
+  const ses = document.getElementById('sessionTimeDisplay');
+  if(ses){ checkEnergySessionCycle(); ses.textContent = formatMMSS(getEnergyCycleTimeSec()); }
+  const list = document.getElementById('energyMilestonesList');
+  if(!list) return;
+  let h = '';
+  ENERGY_MILESTONES.forEach((m, i)=>{
+    const claimed = state.energyClaims.includes(i);
+    const unlocked = getEnergyCycleTimeSec() >= m.min * 60;
+    h += `
+      <div class="milestone-row ${claimed ? 'claimed' : (unlocked ? '' : 'locked')}">
+        <div class="m-icon">${claimed ? '✅' : '⚡'}</div>
+        <div class="m-info">
+          <div class="m-name">${m.min} ${state.lang === 'en' ? 'min' : 'мин'} → +${m.energy} ⚡</div>
+          <div class="m-time">${claimed ? t('claimed') : (unlocked ? '✓' : t('locked'))}</div>
+        </div>
+        ${claimed
+          ? `<button class="m-action" disabled>${t('claimed')}</button>`
+          : `<button class="m-action" data-claim-energy="${i}" ${unlocked?'':'disabled'}>${t('claimBtn')}</button>`}
+      </div>`;
+  });
+  list.innerHTML = h;
+  const acList = document.getElementById('autoclickerOffers');
+  if(!acList) return;
+  let acH = '';
+  getShopAutoclickerOffers().forEach((o, i)=>{
+    const can = state.energy >= o.energy;
+    acH += `
+      <div class="autoclicker-offer">
+        <div class="ac-icon">🤖</div>
+        <div class="ac-info">
+          <div class="ac-name">${o.minutes} ${state.lang === 'en' ? 'min' : 'мин'}</div>
+          <div class="ac-desc">${o.energy} ⚡</div>
+        </div>
+        <button class="ac-buy" data-buy-auto="${i}" ${can?'':'disabled'}>${t('claimBtn')}</button>
+      </div>`;
+  });
+  acList.innerHTML = acH;
+}
+document.addEventListener('click', e=>{
+  const t1 = e.target.closest('[data-claim-energy]');
+  if(t1){ claimEnergyMilestone(Number(t1.dataset.claimEnergy)); return; }
+  const t2 = e.target.closest('[data-buy-auto]');
+  if(t2){ buyShopAutoclicker(Number(t2.dataset.buyAuto)); return; }
+});
+
+/* ================== PASS ================== */
+function getCurrentTiers(){ return state.hasVIP ? PASS_TIERS_VIP : PASS_TIERS_NORMAL; }
+function getCurrentClaimed(){ return state.hasVIP ? state.passClaimedVIP : state.passClaimedNormal; }
+function isTaskComplete(id){
+  const d = state.dailyStats;
+  const clicksDelta = state.totalClicksEver - (d.totalClicksAtStart || 0);
+  switch(id){
+    case 'click500': return clicksDelta >= 500;
+    case 'click1000': return clicksDelta >= 1000;
+    case 'click2000': return clicksDelta >= 2000;
+    case 'click250': return clicksDelta >= 250;
+    case 'reach10k': return state.clicks >= 10000;
+    case 'reach100k': return state.clicks >= 100000;
+    case 'reach1m': return state.clicks >= 1000000;
+    case 'reach100m': return state.clicks >= 100000000;
+    case 'play5': return (d.playtimeSec || 0) >= 300;
+    case 'play20': return (d.playtimeSec || 0) >= 1200;
+    case 'play30': return (d.playtimeSec || 0) >= 1800;
+    case 'play40': return (d.playtimeSec || 0) >= 2400;
+    case 'play60': return (d.playtimeSec || 0) >= 3600;
+    case 'buyMult10': return state.multLevel >= 10;
+    case 'buyMult50': return state.multLevel >= 50;
+    case 'buyMult100': return state.multLevel >= 100;
+    case 'buyMult500': return state.multLevel >= 500;
+    case 'spend10m': return (d.spentClicks || 0) >= 10000000;
+    case 'spend100m': return (d.spentClicks || 0) >= 100000000;
+    case 'spend1b': return (d.spentClicks || 0) >= 1000000000;
+    case 'buySkin': return d.boughtSkin || false;
+    case 'buyBg': return d.boughtBg || false;
+    case 'buyAllSkins': return Object.keys(BTN).filter(k => BTN[k].world === 'moon').every(k => state.ownedBtn.includes(k));
+    case 'buyAllBgs': return Object.keys(BG).filter(k => BG[k].world === 'moon').every(k => state.ownedBg.includes(k));
+    case 'booster': return (d.boostersUsed || 0) >= 1;
+    case 'mult3': return (d.multipliersBought || 0) >= 3;
+  }
+  return false;
+}
+function getTaskProgress(id){
+  const d = state.dailyStats;
+  const clicksDelta = state.totalClicksEver - (d.totalClicksAtStart || 0);
+  switch(id){
+    case 'click500': return Math.min(500, clicksDelta) + ' / 500';
+    case 'click1000': return Math.min(1000, clicksDelta) + ' / 1000';
+    case 'click2000': return Math.min(2000, clicksDelta) + ' / 2000';
+    case 'click250': return Math.min(250, clicksDelta) + ' / 250';
+    case 'reach10k': return fmt(Math.min(10000, state.clicks)) + ' / 10K';
+    case 'reach100k': return fmt(Math.min(100000, state.clicks)) + ' / 100K';
+    case 'reach1m': return fmt(Math.min(1000000, state.clicks)) + ' / 1M';
+    case 'reach100m': return fmt(Math.min(100000000, state.clicks)) + ' / 100M';
+    case 'play5': return formatMMSS(Math.min(300, d.playtimeSec || 0)) + ' / 5:00';
+    case 'play20': return formatMMSS(Math.min(1200, d.playtimeSec || 0)) + ' / 20:00';
+    case 'play30': return formatMMSS(Math.min(1800, d.playtimeSec || 0)) + ' / 30:00';
+    case 'play40': return formatMMSS(Math.min(2400, d.playtimeSec || 0)) + ' / 40:00';
+    case 'play60': return formatMMSS(Math.min(3600, d.playtimeSec || 0)) + ' / 60:00';
+    case 'buyMult10': return state.multLevel + ' / 10';
+    case 'buyMult50': return state.multLevel + ' / 50';
+    case 'buyMult100': return state.multLevel + ' / 100';
+    case 'buyMult500': return state.multLevel + ' / 500';
+    case 'spend10m': return fmt(Math.min(10000000, d.spentClicks || 0)) + ' / 10M';
+    case 'spend100m': return fmt(Math.min(100000000, d.spentClicks || 0)) + ' / 100M';
+    case 'spend1b': return fmt(Math.min(1000000000, d.spentClicks || 0)) + ' / 1B';
+    case 'buySkin': return d.boughtSkin ? '1 / 1' : '0 / 1';
+    case 'buyBg': return d.boughtBg ? '1 / 1' : '0 / 1';
+    case 'buyAllSkins': return state.ownedBtn.length + ' / 9';
+    case 'buyAllBgs': return state.ownedBg.length + ' / 10';
+    case 'booster': return Math.min(1, d.boostersUsed || 0) + ' / 1';
+    case 'mult3': return Math.min(3, d.multipliersBought || 0) + ' / 3';
+  }
+  return '';
+}
+function claimTask(id){
+  if(state.dailyClaimed.includes(id)) return;
+  if(!isTaskComplete(id)) return;
+  
+  const allTasks = state.world === 'earth' ? DAILY_TASKS_EARTH : DAILY_TASKS_MOON;
+  const task = allTasks.find(x=>x.id===id);
+  if(!task) return;
+  
+  state.passPoints += task.points * (state.hasVIP ? 2 : 1);
+  state.dailyClaimed.push(id);
+  renderPassUI();
+  save();
+}
+function claimPassTier(idx){
+  const tiers = getCurrentTiers();
+  const claimed = getCurrentClaimed();
+  if(claimed.includes(idx)) return;
+  const tier = tiers[idx];
+  if(!tier) return;
+  if(state.passPoints < tier.points) return;
+  if(tier.reward.type === 'clicks'){ addClicks(tier.reward.amount); }
+  else if(tier.reward.type === 'booster'){
+    const bk = tier.reward.key;
+    const bs = getBoosters();
+    if(bk && bs[bk]){
+      state.activeBooster = { key: bk, endsAt: Date.now() + bs[bk].duration * 1000 };
+      state.boosterCooldowns[bk] = 0;
+      if(tier.reward.extraBooster && bs[tier.reward.extraBooster]){
+        setTimeout(()=>{
+          if(!state.activeBooster || Date.now() >= state.activeBooster.endsAt){
+            state.activeBooster = { key: tier.reward.extraBooster, endsAt: Date.now() + bs[tier.reward.extraBooster].duration * 1000 };
+            save();
+          }
+        }, bs[bk].duration * 1000 + 500);
+      }
+    }
+  }
+  claimed.push(idx);
+  updateHUD(true);
+  renderPassUI();
+  save();
+}
+function buyVIP(){
+  document.getElementById('vipPaymentModal').classList.add('open');
+  document.getElementById('payCardNum').value = '';
+  document.getElementById('payCardExp').value = '';
+  document.getElementById('payCardCvv').value = '';
+  document.getElementById('payCardName').value = '';
+  document.getElementById('paymentMsg').textContent = '';
+}
+document.getElementById('payBtn').addEventListener('click', ()=>{
+  const num = document.getElementById('payCardNum').value.trim();
+  const exp = document.getElementById('payCardExp').value.trim();
+  const cvv = document.getElementById('payCardCvv').value.trim();
+  const nm  = document.getElementById('payCardName').value.trim();
+  const msg = document.getElementById('paymentMsg');
+  if(!num || !exp || !cvv || !nm){
+    msg.textContent = state.lang === 'en' ? 'Fill in all fields' : 'Заполните все поля';
+    msg.classList.remove('ok'); msg.classList.add('err');
+    return;
+  }
+  state.hasVIP = true;
+  document.getElementById('vipPaymentModal').classList.remove('open');
+  renderPassUI(); renderShop(); updateHUD(false); save();
+});
+function renderPassUI(){
+  const ppEl = document.getElementById('passPointsDisplay');
+  if(ppEl) ppEl.textContent = fmt(state.passPoints);
+  const vipBadge = document.getElementById('vipBadge');
+  if(vipBadge) vipBadge.style.display = state.hasVIP ? 'flex' : 'none';
+  const buySec = document.getElementById('vipBuySection');
+  if(buySec){
+    if(state.hasVIP){
+      buySec.innerHTML = `<div class="vip-buy-card"><div class="vb-icon">👑</div><div class="vb-info"><div class="vb-title">VIP Pass активен</div><div class="vb-desc">Задания дают ×2 очков и улучшенные награды</div></div></div>`;
+    } else {
+      buySec.innerHTML = `
+        <div class="vip-buy-card">
+          <div class="vb-icon">👑</div>
+          <div class="vb-info">
+            <div class="vb-title">VIP Pass — 500₽</div>
+            <div class="vb-desc">×2 очки за задания + улучшенные награды</div>
+          </div>
+          <button class="vb-buy" id="buyVipBtn">Купить</button>
+        </div>`;
+      const bv = document.getElementById('buyVipBtn');
+      if(bv) bv.addEventListener('click', buyVIP);
+    }
+  }
+  const tasksList = document.getElementById('dailyTasksList');
+  if(tasksList){
+    let h = '';
+    const allTasks = state.world === 'earth' ? DAILY_TASKS_EARTH : DAILY_TASKS_MOON;
+    
+    // Filter out completed "buyAll" tasks
+    const tasksToShow = allTasks.filter(t => {
+      if (t.id === 'buyAllSkins' && isTaskComplete('buyAllSkins')) return false;
+      if (t.id === 'buyAllBgs' && isTaskComplete('buyAllBgs')) return false;
+      return state.currentDailyTasks.includes(t.id) || state.world === 'earth';
+    });
+
+    tasksToShow.forEach(task=>{
+      const complete = isTaskComplete(task.id);
+      const claimed = state.dailyClaimed.includes(task.id);
+      const pts = task.points * (state.hasVIP ? 2 : 1);
+      h += `
+        <div class="task-row ${claimed ? 'claimed' : (complete ? 'done' : '')}">
+          <div class="t-icon">${task.icon}</div>
+          <div class="t-info">
+            <div class="t-name">${task.name[state.lang] || task.name.ru}</div>
+            <div class="t-progress">${getTaskProgress(task.id)}</div>
+          </div>
+          <div class="t-points">+${pts}</div>
+          ${claimed
+            ? `<button class="t-action" disabled>${t('claimed')}</button>`
+            : `<button class="t-action" data-claim-task="${task.id}" ${complete?'':'disabled'}>${t('claimBtn')}</button>`}
+        </div>`;
+    });
+    tasksList.innerHTML = h;
+  }
+  const tiersList = document.getElementById('passTiersList');
+  if(tiersList){
+    const tiers = getCurrentTiers();
+    const claimed = getCurrentClaimed();
+    let h = '';
+    tiers.forEach((tier, i)=>{
+      const isClaimed = claimed.includes(i);
+      const unlocked = state.passPoints >= tier.points;
+      let rewardText = '';
+      if(tier.reward.type === 'clicks'){ rewardText = '+' + fmt(tier.reward.amount) + ' кликов'; }
+      else if(tier.reward.type === 'booster'){
+        const bs = getBoosters();
+        rewardText = bs[tier.reward.key].icon + ' ' + nameOf(bs[tier.reward.key]);
+        if(tier.reward.extraBooster) rewardText += ' + ' + bs[tier.reward.extraBooster].icon;
+      }
+      h += `
+        <div class="tier-row ${isClaimed ? 'claimed' : (unlocked ? '' : 'locked')}">
+          <div class="tier-icon">${tier.icon}</div>
+          <div class="tier-info">
+            <div class="tier-name">${rewardText}</div>
+            <div class="tier-req">${tier.points} ${state.lang === 'en' ? 'points' : 'очков'}</div>
+          </div>
+          ${isClaimed
+            ? `<button class="tier-action" disabled>${t('claimed')}</button>`
+            : `<button class="tier-action" data-claim-tier="${i}" ${unlocked?'':'disabled'}>${t('claimBtn')}</button>`}
+        </div>`;
+    });
+    tiersList.innerHTML = h;
+  }
+}
+document.addEventListener('click', e=>{
+  const c1 = e.target.closest('[data-claim-task]');
+  if(c1){ claimTask(c1.dataset.claimTask); return; }
+  const c2 = e.target.closest('[data-claim-tier]');
+  if(c2){ claimPassTier(Number(c2.dataset.claimTier)); return; }
+});
+
+/* ================== ИГРОВОЙ ЦИКЛ ================== */
+setInterval(()=>{
+  if(!session) return;
+  state.dailyStats.playtimeSec = (state.dailyStats.playtimeSec || 0) + 1;
+  if(state.dailyStats.playtimeSec % 30 === 0) save();
+  checkDailyReset();
+  if(document.getElementById('energyModal').classList.contains('open')) renderEnergyUI();
+  if(document.getElementById('passModal').classList.contains('open')) renderPassUI();
+}, 1000);
+
+/* ================== ОТКРЫТИЕ ПАНЕЛЕЙ ================== */
+$shopToggle.addEventListener('click', ()=>{
+  const open = $shop.classList.toggle('open');
+  updateShopToggleText();
+  if(open) renderShop();
+});
+document.getElementById('shopClose').addEventListener('click', ()=>{
+  $shop.classList.remove('open'); updateShopToggleText();
+});
+document.getElementById('energyToggle').addEventListener('click', ()=>{
+  document.getElementById('energyModal').classList.add('open');
+  renderEnergyUI();
+});
+document.getElementById('passToggle').addEventListener('click', ()=>{
+  document.getElementById('passModal').classList.add('open');
+  renderPassUI();
+});
+document.getElementById('worldsToggle').addEventListener('click', ()=>{
+  document.getElementById('worldsModal').classList.add('open');
+  updateWorldUI();
+});
+document.querySelectorAll('[data-close]').forEach(b=>{
+  b.addEventListener('click', ()=> b.closest('.modal-backdrop').classList.remove('open'));
+});
+document.querySelectorAll('.modal-backdrop').forEach(m=>{
+  m.addEventListener('click', e=>{ if(e.target === m) m.classList.remove('open'); });
+});
+function openModal(id){
+  document.getElementById(id).classList.add('open');
+  if(id === 'devModal') refreshDevPanel();
+}
+
+/* ================== НАСТРОЙКИ ================== */
+document.getElementById('settingsToggle').addEventListener('click', ()=>{
+  openModal('settingsModal');
+  updateAccountDisplay();
+});
+document.querySelectorAll('[data-lang]').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    state.lang = b.dataset.lang;
+    document.documentElement.lang = state.lang;
+    translateUI(); save();
+  });
+});
+document.querySelectorAll('[data-quality]').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    state.quality = b.dataset.quality;
+    applyQuality(); translateUI(); save();
+  });
+});
+
+document.getElementById('toggleClickFx').addEventListener('click', ()=>{
+  state.effectClick = !state.effectClick;
+  applyEffects(); save();
+});
+document.getElementById('toggleDepthFx').addEventListener('click', ()=>{
+  state.effectDepth = !state.effectDepth;
+  applyEffects(); save();
+});
+document.getElementById('toggleAnimFx').addEventListener('click', ()=>{
+  state.effectAnim = !state.effectAnim;
+  applyEffects(); save();
+});
+
+document.querySelectorAll('[data-orientation]').forEach(b=>{
+  b.addEventListener('click', async ()=>{
+    state.orientation = b.dataset.orientation;
+    await applyOrientation();
+    save();
+  });
+});
+document.querySelectorAll('[data-devmode]').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    state.deviceMode = b.dataset.devmode;
+    applyDeviceMode();
+    save();
+  });
+});
+
+document.getElementById('uiScaleRange').addEventListener('input', e=>{
+  state.uiScale = Number(e.target.value);
+  applyUiScale();
+  save();
+});
+
+/* ================== АККАУНТ ================== */
+function updateAccountDisplay(){
+  const el = document.getElementById('accountName');
+  if(!el) return;
+  if(!session) el.textContent = '—';
+  else if(session.type === 'guest') el.textContent = '👤 ' + t('guest');
+  else el.textContent = '🆔 ' + session.id;
+}
+
+document.getElementById('logoutBtn').addEventListener('click', (e)=>{
+  e.preventDefault();
+  if(!session) return;
+  const msg = (AUTH_I18N[pendingLang] || AUTH_I18N.ru).logoutConfirm;
+  if(window.confirm(msg)){
+    stopAutoclicker();
+    try {
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem('atmo-clicker-session');
+    } catch(err){}
+    window.location.href = window.location.pathname + '?logout=' + Date.now();
+  }
+});
+
+/* ================== ПРОМО ================== */
+function showPromoMsg(kind){
+  const el = document.getElementById('promoMsg');
+  el.classList.remove('ok','err');
+  if(kind === 'ok'){ el.textContent = t('codeActivated'); el.classList.add('ok'); }
+  else if(kind === 'invalid'){ el.textContent = t('invalidCode'); el.classList.add('err'); }
+  else if(kind === 'used'){ el.textContent = t('alreadyUsed'); el.classList.add('err'); }
+  setTimeout(()=>{ el.textContent=''; el.classList.remove('ok','err'); }, 3000);
+}
+function activatePromo(rawCode){
+  if(!session) return;
+  const code = String(rawCode || '').trim().toLowerCase();
+  if(!code) return;
+  const promo = PROMOS[code];
+  if(!promo){ showPromoMsg('invalid'); return; }
+  if(promo.type === 'modal'){
+    if(state.devMode){ showPromoMsg('used'); return; }
+    if(state.usedPromos.includes('modmenu')){ showPromoMsg('used'); return; }
+    openModal('codeModal');
+    document.getElementById('secretCodeInput').value = '';
+    document.getElementById('secretCodeMsg').textContent = '';
+    return;
+  }
+  if(promo.type === 'reset'){
+    openModal('resetConfirmModal');
+    document.getElementById('resetConfirmInput').value = '';
+    const m = document.getElementById('resetConfirmMsg');
+    m.textContent = ''; m.classList.remove('ok','err');
+    return;
+  }
+  if(state.usedPromos.includes(code)){ showPromoMsg('used'); return; }
+  if(promo.type === 'clicks'){
+    addClicks(promo.amount);
+    state.usedPromos.push(code);
+    showPromoMsg('ok'); save();
+  } else if(promo.type === 'unlock'){
+    if(!state.ownedBg.includes('antimatter')) state.ownedBg.push('antimatter');
+    if(!state.ownedBtn.includes('antimatter')) state.ownedBtn.push('antimatter');
+    state.bg = 'antimatter'; state.btn = 'antimatter';
+    state.usedPromos.push(code);
+    applySkins(); renderShop(); showPromoMsg('ok'); save();
+  } else if(promo.type === 'boosterDiscount'){
+    state.boosterDiscount = 0.25;
+    state.usedPromos.push(code);
+    renderShop(); showPromoMsg('ok'); save();
+  } else if(promo.type === 'vip'){
+    state.hasVIP = true;
+    state.usedPromos.push(code);
+    renderPassUI(); renderShop(); showPromoMsg('ok'); save();
+  }
+}
+document.getElementById('promoBtn').addEventListener('click', ()=>{
+  activatePromo(document.getElementById('promoInput').value);
+  document.getElementById('promoInput').value = '';
+});
+document.getElementById('promoInput').addEventListener('keydown', e=>{
+  if(e.key === 'Enter'){ activatePromo(e.target.value); e.target.value = ''; }
+});
+
+document.getElementById('secretCodeBtn').addEventListener('click', ()=>{
+  const val = document.getElementById('secretCodeInput').value.trim();
+  const msg = document.getElementById('secretCodeMsg');
+  if(val === SECRET_DEV_CODE){
+    state.devMode = true;
+    state.freeMode = true;
+    if(!state.usedPromos.includes('modmenu')) state.usedPromos.push('modmenu');
+    document.getElementById('codeModal').classList.remove('open');
+    document.getElementById('devToggle').classList.add('visible');
+    renderShop(); save(); refreshDevPanel();
+    msg.textContent = '';
+  } else {
+    msg.textContent = t('wrongCode');
+    msg.classList.remove('ok'); msg.classList.add('err');
+    setTimeout(()=>{ msg.textContent=''; msg.classList.remove('err'); }, 2500);
+  }
+});
+document.getElementById('secretCodeInput').addEventListener('keydown', e=>{
+  if(e.key === 'Enter') document.getElementById('secretCodeBtn').click();
+});
+
+/* ================== СБРОС ================== */
+function resetGame(){
+  if(!session) return;
+  clearTimeout(saveTimer);
+  const key = getSaveKey();
+  if(key){ try{ localStorage.removeItem(key); }catch(e){} }
+  const curLang = state.lang;
+  state = defaultState();
+  state.lang = curLang;
+  state.version = GAME_VERSION;
+  document.querySelectorAll('.modal-backdrop.open').forEach(m=>m.classList.remove('open'));
+  $shop.classList.remove('open');
+  updateShopToggleText();
+  document.getElementById('devToggle').classList.remove('visible');
+  applySkins(); applyQuality();
+  applyRgbButton(); applyRgbBg(); applyDevPanelScale();
+  applyUiScale(); applyDeviceMode(); applyOrientation(); applyEffects();
+  updateHUD(false); translateUI(); save();
+}
+document.getElementById('resetConfirmBtn').addEventListener('click', ()=>{
+  const val = document.getElementById('resetConfirmInput').value.trim();
+  const msg = document.getElementById('resetConfirmMsg');
+  if(val === '123'){ resetGame(); }
+  else {
+    msg.textContent = t('resetWrong');
+    msg.classList.remove('ok'); msg.classList.add('err');
+    setTimeout(()=>{ msg.textContent=''; msg.classList.remove('err'); }, 2500);
+  }
+});
+document.getElementById('resetConfirmInput').addEventListener('keydown', e=>{
+  if(e.key === 'Enter') document.getElementById('resetConfirmBtn').click();
+});
+
+/* ================== DEV PANEL ================== */
+document.getElementById('devToggle').addEventListener('click', ()=>{
+  if(state.devMode) openModal('devModal');
+});
+document.querySelectorAll('[data-dev-add]').forEach(b=>{
+  b.addEventListener('click', ()=>{ addClicks(Number(b.dataset.devAdd)); });
+});
+document.getElementById('devAddCustom').addEventListener('click', ()=>{
+  const v = Number(document.getElementById('devAmount').value);
+  if(v > 0){ addClicks(Math.floor(v)); document.getElementById('devAmount').value = ''; }
+});
+document.getElementById('devSetClicks').addEventListener('click', ()=>{
+  const v = Number(document.getElementById('devSetClicksInput').value);
+  if(isFinite(v) && v >= 0){
+    state.clicks = Math.floor(v);
+    if(state.totalClicksEver < state.clicks) state.totalClicksEver = state.clicks;
+    updateHUD(true); refreshAffordability(); save();
+    document.getElementById('devSetClicksInput').value = '';
+  }
+});
+document.getElementById('devSetMult').addEventListener('click', ()=>{
+  const v = parseFloat(document.getElementById('devMultInput').value);
+  if(isFinite(v) && v > 0){
+    state.customMult = v;
+    updateHUD(true); save(); refreshDevPanel();
+    document.getElementById('devMultInput').value = '';
+  }
+});
+document.getElementById('devSetEnergy').addEventListener('click', ()=>{
+  const v = Number(document.getElementById('devEnergyInput').value);
+  if(isFinite(v) && v >= 0){
+    state.energy = Math.floor(v);
+    renderEnergyUI();
+    save();
+    document.getElementById('devEnergyInput').value = '';
+  }
+});
+
+document.getElementById('devActivateBooster').addEventListener('click', ()=>{
+  const mult = parseFloat(document.getElementById('devBoosterMult').value);
+  const time = parseInt(document.getElementById('devBoosterTime').value);
+  if (mult > 1 && time > 0) {
+    state.activeBooster = {
+      key: 'custom',
+      mult: mult,
+      endsAt: Date.now() + time * 1000,
+      icon: '🛠️'
+    };
+    updateHUD();
+    updateBoosterUI();
+    save();
+  }
+});
+
+document.getElementById('devResetMultNormal').addEventListener('click', ()=>{
+  state.customMult = 0; updateHUD(true); save(); refreshDevPanel();
+});
+document.getElementById('devResetMult').addEventListener('click', ()=>{
+  state.multLevel = 0; state.customMult = 0;
+  updateHUD(true); renderShop(); save(); refreshDevPanel();
+});
+document.getElementById('devResetPurchases').addEventListener('click', ()=>{
+  state.ownedBg = [state.world === 'earth' ? 'aurora' : 'moonAurora']; 
+  state.ownedBtn = [state.world === 'earth' ? 'neon' : 'moonNeon'];
+  state.bg = state.ownedBg[0]; state.btn = state.ownedBtn[0];
+  applySkins(); renderShop(); save();
+});
+document.getElementById('devToggleFree').addEventListener('click', ()=>{
+  state.freeMode = !state.freeMode;
+  renderShop(); save(); refreshDevPanel();
+});
+document.getElementById('devBuyAll').addEventListener('click', ()=>{
+  Object.keys(BG).forEach(k=>{ if(BG[k].world === state.world && !state.ownedBg.includes(k)) state.ownedBg.push(k); });
+  Object.keys(BTN).forEach(k=>{ if(BTN[k].world === state.world && !state.ownedBtn.includes(k)) state.ownedBtn.push(k); });
+  renderShop(); save();
+});
+document.getElementById('devRgbButton').addEventListener('click', ()=>{
+  state.rgbButton = !state.rgbButton;
+  applyRgbButton(); save(); refreshDevPanel();
+});
+document.getElementById('devRgbBg').addEventListener('click', ()=>{
+  state.rgbBg = !state.rgbBg;
+  applyRgbBg(); save(); refreshDevPanel();
+});
+
+const $sizeRange = document.getElementById('devSizeRange');
+const $sizeLabel = document.getElementById('devSizeLabel');
+$sizeRange.addEventListener('input', ()=>{
+  state.devPanelScale = Number($sizeRange.value);
+  $sizeLabel.textContent = state.devPanelScale + '%';
+  applyDevPanelScale(); save();
+});
+
+const $promosList = document.getElementById('promosList');
+document.getElementById('devShowPromos').addEventListener('click', ()=>{
+  const visible = $promosList.style.display !== 'none';
+  $promosList.style.display = visible ? 'none' : 'flex';
+  if(!visible) renderPromosList();
+});
+function renderPromosList(){
+  const descs = PROMO_DESC[state.lang] || PROMO_DESC.ru;
+  let h = '';
+  Object.keys(PROMOS).forEach(code=>{
+    const isReset = code === 'reset';
+    const used = state.usedPromos.includes(code) && !isReset;
+    const badge = used ? `<span class="used-badge">${t('used')}</span>` : '';
+    h += `<div class="promo-item">
+            <div class="code"><span>${code}</span>${badge}</div>
+            <div class="desc">${descs[code] || ''}</div>
+          </div>`;
+  });
+  $promosList.innerHTML = h;
+}
+document.getElementById('devReset').addEventListener('click', ()=>{
+  state.clicks = 0;
+  updateHUD(true); refreshAffordability(); save();
+});
+function refreshDevPanel(){
+  const $free = document.getElementById('devToggleFree');
+  if($free){
+    $free.textContent = state.freeMode ? t('freeOn') : t('freeOff');
+    $free.classList.toggle('active', !!state.freeMode);
+  }
+  const $rgbB = document.getElementById('devRgbButton');
+  if($rgbB) $rgbB.classList.toggle('active', !!state.rgbButton);
+  const $rgbBg = document.getElementById('devRgbBg');
+  if($rgbBg) $rgbBg.classList.toggle('active', !!state.rgbBg);
+  if($sizeRange){
+    $sizeRange.value = state.devPanelScale;
+    $sizeLabel.textContent = state.devPanelScale + '%';
+  }
+  if($promosList && $promosList.style.display !== 'none') renderPromosList();
+  updateAutoUI();
+}
+
+/* ================== DEV AUTOCLICKER ================== */
+let autoTimer = null;
+let autoHudTimer = null;
+let autoRunning = false;
+let autoSpeedVal = 100;
+const $autoRange = document.getElementById('autoSpeedRange');
+const $autoLabel = document.getElementById('autoSpeedLabel');
+const $autoWarning = document.getElementById('autoWarning');
+const $autoStatus = document.getElementById('autoStatus');
+function updateAutoUI(){
+  if(!$autoRange) return;
+  const val = Number($autoRange.value);
+  $autoLabel.textContent = val + ' ms';
+  $autoWarning.style.display = val < AUTO_SPEED_WARN_THRESHOLD ? 'block' : 'none';
+  document.querySelectorAll('#autoQuickRow button').forEach(b=>{
+    b.classList.toggle('active', Number(b.dataset.autoSpeed) === val);
+  });
+  if(autoRunning){
+    $autoStatus.textContent = t('autoRunning') + ' · ' + autoSpeedVal + ' ms';
+    $autoStatus.style.color = '#6ee7b7';
+  } else {
+    $autoStatus.textContent = t('autoStopped');
+    $autoStatus.style.color = 'rgba(180,205,240,.5)';
+  }
+}
+$autoRange.addEventListener('input', updateAutoUI);
+document.querySelectorAll('#autoQuickRow button').forEach(b=>{
+  b.addEventListener('click', ()=>{ $autoRange.value = b.dataset.autoSpeed; updateAutoUI(); });
+});
+function startAutoclicker(ms){
+  stopAutoclicker(true);
+  autoSpeedVal = ms;
+  autoRunning = true;
+  $btn.classList.add('auto-active');
+  updateAutoUI();
+  const doAutoClick = () => {
+    if(!autoRunning || !session) return;
+    const gain = getClickGain();
+    state.clicks += gain;
+    state.totalClicksEver += gain;
+    if(ms >= 100 && state.quality !== 'ultraLow'){
+      const r = $btn.getBoundingClientRect();
+      spawnFloater(r.left + r.width/2, r.top + r.height/2, '+' + fmtMult(gain));
+    }
+    if(ms >= 250 && state.quality !== 'ultraLow'){
+      const r = $btn.getBoundingClientRect();
+      spawnParticles(r.left + r.width/2, r.top + r.height/2);
+    }
+    autoTimer = setTimeout(doAutoClick, ms);
+  };
+  doAutoClick();
+  autoHudTimer = setInterval(()=>{
+    if(!autoRunning) return;
+    updateHUD(false); refreshAffordability(); save();
+  }, 250);
+}
+function stopAutoclicker(silent){
+  if(autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
+  if(autoHudTimer){ clearInterval(autoHudTimer); autoHudTimer = null; }
+  autoRunning = false;
+  if(!(state.autoUntil && Date.now() < state.autoUntil)) $btn.classList.remove('auto-active');
+  if(!silent){ updateHUD(false); refreshAffordability(); save(); }
+  updateAutoUI();
+}
+document.getElementById('autoConfirm').addEventListener('click', ()=>{
+  const ms = Math.max(1, Math.min(1000, Number($autoRange.value) || 100));
+  startAutoclicker(ms);
+});
+document.getElementById('autoBack').addEventListener('click', ()=>{ stopAutoclicker(false); });
+
+/* ================== UPDATE MODAL ================== */
+function showUpdateModal(){
+  if(!session) return;
+  document.getElementById('updateVersionText').textContent = 'v' + GAME_VERSION;
+  openModal('updateModal');
+  state.version = GAME_VERSION;
+  save();
+}
+document.getElementById('updateLaterBtn').addEventListener('click', ()=>{
+  document.getElementById('updateModal').classList.remove('open');
+});
+
+/* ================== AUTH ================== */
+const authScreen = document.getElementById('authScreen');
+const authStepLang = document.getElementById('authStepLang');
+const authStepChoice = document.getElementById('authStepChoice');
+const authStepRegister = document.getElementById('authStepRegister');
+const authStepLogin = document.getElementById('authStepLogin');
+function showAuthStep(step){
+  [authStepLang, authStepChoice, authStepRegister, authStepLogin].forEach(s=>s.classList.remove('active'));
+  step.classList.add('active');
+}
+function applyAuthLang(){
+  const A = AUTH_I18N[pendingLang] || AUTH_I18N.ru;
+  document.getElementById('authLangTitle').textContent = pendingLang === 'ru' ? 'Выберите язык' : 'Choose language';
+  document.getElementById('authChoiceTitle').textContent = A.choiceTitle;
+  document.getElementById('authChoiceSub').textContent = A.choiceSub;
+  document.getElementById('authBtnRegister').textContent = A.registerBtn;
+  document.getElementById('authBtnLogin').textContent = A.loginBtn;
+  document.getElementById('authBtnGuest').textContent = A.guestBtn;
+  document.getElementById('authBtnBackLang').textContent = A.backToLang;
+  document.getElementById('authRegTitle').textContent = A.regTitle;
+  document.getElementById('regId').placeholder = A.regId;
+  document.getElementById('regPass').placeholder = A.regPass;
+  document.getElementById('regPass2').placeholder = A.regPass2;
+  document.getElementById('authRegSubmit').textContent = A.regSubmit;
+  document.getElementById('authRegBack').textContent = A.back;
+  document.getElementById('authLogTitle').textContent = A.logTitle;
+  document.getElementById('loginId').placeholder = A.logId;
+  document.getElementById('loginPass').placeholder = A.logPass;
+  document.getElementById('authLogSubmit').textContent = A.logSubmit;
+  document.getElementById('authLogBack').textContent = A.back;
+}
+function showAuthScreen(){ authScreen.classList.add('open'); applyAuthLang(); showAuthStep(authStepLang); }
+function hideAuthScreen(){ authScreen.classList.remove('open'); }
+document.querySelectorAll('[data-auth-lang]').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    pendingLang = b.dataset.authLang;
+    applyAuthLang();
+    showAuthStep(authStepChoice);
+  });
+});
+document.getElementById('authBtnBackLang').addEventListener('click', ()=> showAuthStep(authStepLang));
+document.getElementById('authBtnRegister').addEventListener('click', ()=>{
+  document.getElementById('authRegMsg').textContent = '';
+  document.getElementById('regId').value = '';
+  document.getElementById('regPass').value = '';
+  document.getElementById('regPass2').value = '';
+  showAuthStep(authStepRegister);
+});
+document.getElementById('authBtnLogin').addEventListener('click', ()=>{
+  document.getElementById('authLogMsg').textContent = '';
+  document.getElementById('loginId').value = '';
+  document.getElementById('loginPass').value = '';
+  showAuthStep(authStepLogin);
+});
+document.getElementById('authBtnGuest').addEventListener('click', ()=>{
+  startGameAs({ type:'guest' }, pendingLang);
+});
+document.getElementById('authRegBack').addEventListener('click', ()=> showAuthStep(authStepChoice));
+document.getElementById('authLogBack').addEventListener('click', ()=> showAuthStep(authStepChoice));
+function validateId(id){ return /^[a-z0-9_-]{3,20}$/i.test(id); }
+document.getElementById('authRegSubmit').addEventListener('click', ()=>{
+  const A = AUTH_I18N[pendingLang] || AUTH_I18N.ru;
+  const msg = document.getElementById('authRegMsg');
+  const id = document.getElementById('regId').value.trim();
+  const pass = document.getElementById('regPass').value;
+  const pass2 = document.getElementById('regPass2').value;
+  msg.classList.remove('ok','err');
+  if(!validateId(id)){ msg.textContent = A.idShort; msg.classList.add('err'); return; }
+  if(pass.length < 4){ msg.textContent = A.passShort; msg.classList.add('err'); return; }
+  if(pass !== pass2){ msg.textContent = A.passMismatch; msg.classList.add('err'); return; }
+  const idLower = id.toLowerCase();
+  if(findAccount(idLower)){ msg.textContent = A.idTaken; msg.classList.add('err'); return; }
+  const accounts = getAccounts();
+  accounts.push({ id, idLower, pass: hashPass(pass), created: Date.now() });
+  saveAccounts(accounts);
+  msg.textContent = A.welcome; msg.classList.add('ok');
+  setTimeout(()=>{ startGameAs({ type:'account', id, idLower }, pendingLang); }, 400);
+});
+document.getElementById('authLogSubmit').addEventListener('click', ()=>{
+  const A = AUTH_I18N[pendingLang] || AUTH_I18N.ru;
+  const msg = document.getElementById('authLogMsg');
+  const id = document.getElementById('loginId').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  msg.classList.remove('ok','err');
+  if(!id || !pass){ msg.textContent = A.accNotFound; msg.classList.add('err'); return; }
+  const acc = findAccount(id.toLowerCase());
+  if(!acc){ msg.textContent = A.accNotFound; msg.classList.add('err'); return; }
+  if(acc.pass !== hashPass(pass)){ msg.textContent = A.wrongPass; msg.classList.add('err'); return; }
+  msg.textContent = '✓'; msg.classList.add('ok');
+  setTimeout(()=>{ startGameAs({ type:'account', id: acc.id, idLower: acc.idLower }, pendingLang); }, 300);
+});
+document.getElementById('regPass2').addEventListener('keydown', e=>{
+  if(e.key === 'Enter') document.getElementById('authRegSubmit').click();
+});
+document.getElementById('loginPass').addEventListener('keydown', e=>{
+  if(e.key === 'Enter') document.getElementById('authLogSubmit').click();
+});
+
+/* ================== ЗАПУСК ================== */
+function startGameAs(newSession, lang){
+  session = newSession;
+  saveSession();
+  pendingLang = lang;
+  hideAuthScreen();
+  initGame();
+}
+function initGame(){
+  try {
+    loadGameState();
+    state.lang = pendingLang;
+    document.documentElement.lang = state.lang;
+    applySkins(); applyQuality();
+    applyRgbButton(); applyRgbBg(); applyDevPanelScale();
+    applyUiScale(); applyDeviceMode(); applyOrientation(); applyEffects();
+    updateHUD(false);
+    translateUI();
+    if(state.devMode) document.getElementById('devToggle').classList.add('visible');
+    updateAccountDisplay();
+  } catch(e) {
+    console.error('Ошибка инициализации:', e);
+  } finally {
+    $btn.addEventListener('click', doClick);
+    document.addEventListener('keydown', handleGlobalKey);
+    initShopAuto();
+    initShopAutoHud();
+    if(isVersionOlder(savedVersionOnLoad, GAME_VERSION)){
+      setTimeout(showUpdateModal, 900);
+    }
+  }
+}
+function handleGlobalKey(e){
+  if(!session) return;
+  if(e.code === 'Space' && !e.repeat && !document.querySelector('.modal-backdrop.open') && !authScreen.classList.contains('open')){
+    e.preventDefault();
+    doClick(null);
+  }
+  if(e.code === 'Escape'){
+    document.querySelectorAll('.modal-backdrop.open').forEach(m=>m.classList.remove('open'));
+  }
+}
+function boot(){
+  const urlParams = new URLSearchParams(window.location.search);
+  if(urlParams.has('logout')) {
+    try {
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem('atmo-clicker-session');
+    } catch(err){}
+    window.history.replaceState(null, '', window.location.pathname);
+  }
+
+  const stored = loadSession();
+  if(stored){
+    session = stored;
+    pendingLang = 'ru';
+    try{
+      const key = stored.type === 'guest' ? GUEST_SAVE_KEY : (ACC_PREFIX + stored.idLower);
+      const raw = localStorage.getItem(key);
+      if(raw){
+        const d = JSON.parse(raw);
+        if(d.lang === 'ru' || d.lang === 'en') pendingLang = d.lang;
+      }
+    }catch(e){}
+    hideAuthScreen();
+    initGame();
+  } else {
+    state = defaultState();
+    showAuthScreen();
+    document.addEventListener('keydown', handleGlobalKey);
+  }
+}
+boot();
+</script>
+</body>
+</html>
